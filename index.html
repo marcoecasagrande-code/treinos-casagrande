@@ -860,6 +860,9 @@ body.perfil-casal{--accent:#d49c00;--accent-soft:#fdf1cc;--accent-ink:#241a00;--
 @keyframes pisca{0%{opacity:1}100%{opacity:.25}}
 header.top .guirlanda{bottom:-20px}
 #perfil .guirlanda{position:fixed;top:env(safe-area-inset-top,0px)}
+#tvp .guirlanda,#sftv .guirlanda{top:env(safe-area-inset-top,0px)}
+body.natal #tvp{padding-top:calc(max(1.2vh,env(safe-area-inset-top,0px)) + 18px)}
+body.natal #sftv{padding-top:calc(max(1.2vh,env(safe-area-inset-top,0px)) + 18px)}
 @media (prefers-reduced-motion:reduce){.guirlanda::after{animation:none}}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
@@ -1674,7 +1677,7 @@ function natalAtivo(d = new Date()) { return d.getMonth() === 11 && d.getDate() 
 function enfeitarNatal() {
   const on = natalAtivo();
   document.body.classList.toggle("natal", on);
-  for (const alvo of [document.querySelector("header.top"), document.getElementById("perfil")]) {
+  for (const alvo of [document.querySelector("header.top"), document.getElementById("perfil"), document.getElementById("tvp"), document.getElementById("sftv")]) {
     if (!alvo) continue; const g = alvo.querySelector(":scope > .guirlanda");
     if (on && !g) alvo.insertAdjacentHTML("beforeend", '<div class="guirlanda" aria-hidden="true"></div>');
     if (!on && g) g.remove();
@@ -2091,7 +2094,7 @@ function renderSfTv() {
       <span></span>${G.jog.map(j => `<span class="stv-p" style="--pc:${j.cor}">${esc(j.nome)}</span>`).join("")}
       ${SF_CATS.map(c => `<span class="stv-cat" style="--cc:${c.cor}">${esc(c.nome)}</span>${G.jog.map(j => cell(j, c)).join("")}`).join("")}
     </div>`;
-  el.hidden = false; document.body.classList.add("tv-on");
+  el.hidden = false; document.body.classList.add("tv-on"); enfeitarNatal();
   if (!S.sfTvT) S.sfTvT = setInterval(() => { const c = $("#sftv-clock"); if (!c || $("#sftv").hidden) { clearInterval(S.sfTvT); S.sfTvT = null; return; } if (c.firstChild) c.firstChild.nodeValue = hhmm(); }, 5000);
 }
 const sfData = d => { try { return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); } catch { return d; } };
@@ -2899,7 +2902,7 @@ function renderTv() {
       </section>`; }).join("")}</div>
     ${S.tvEdMode ? `<div class="tv-dica"><svg class="ic-halter" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg>Toque numa série para mudar a carga e as repetições</div>` : ""}${tvEdHtml()}`;
   el.classList.toggle("editando", !!S.tvEdMode);
-  el.hidden = false; document.body.classList.add("tv-on");
+  el.hidden = false; document.body.classList.add("tv-on"); enfeitarNatal();
   if (!tvClockT) tvClockT = setInterval(tvTick, 5000);
 }
 function refreshStats() {
