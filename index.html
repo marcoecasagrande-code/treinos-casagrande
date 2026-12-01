@@ -885,6 +885,9 @@ body.tv-on #rest{display:none!important}
 .rclock.fim .rc-face{fill:#ffe1e1}
 .rclock.fim svg{animation:rcPulse .5s ease-in-out infinite alternate}
 @keyframes rcPulse{to{transform:scale(1.06)}}
+.hist-item > button[data-hist]{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hist-item > button[data-hist]::after{content:"";position:absolute;left:12px;right:auto;bottom:4px;height:3px;width:0;background:var(--danger,#e5484d);border-radius:2px}
+.hist-item > button[data-hist].holding::after{width:calc(100% - 24px);transition:width 5s linear}
 .exl[data-hexl]{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .exl[data-hexl]::after{content:"";position:absolute;left:0;bottom:-2px;height:3px;width:0;background:var(--danger,#e5484d);border-radius:2px}
 .exl[data-hexl].holding::after{width:100%;transition:width 5s linear}
@@ -3000,6 +3003,18 @@ function tickRest() {
     <div class="rest-bts"><button data-rest="15">+15s</button><button data-rest="skip">Pular</button>${S.perfil === "alice" ? `<button data-rest="voz" class="rest-voz" aria-label="Voz da contagem (toque liga/desliga, segure para escolher)">${vozEscolhida() === "off" ? "🔇" : "🔊"}</button>` : ""}</div></div>`;
 }
 
+
+/* Histórico: segurar 5 s no item (treino, sorteio ou bike) para excluir o item inteiro */
+(() => { let t = null, el = null, xy = null, engolir = false;
+  const fim = () => { clearTimeout(t); t = null; if (el) el.classList.remove("holding"); el = null; };
+  document.addEventListener("pointerdown", e => { const it = e.target.closest && e.target.closest(".hist-item > button[data-hist]"); if (!it) return;
+    fim(); el = it; xy = [e.clientX, e.clientY]; it.classList.add("holding");
+    t = setTimeout(() => { const it2 = el; fim(); if (!it2) return; engolir = true; try { navigator.vibrate && navigator.vibrate(40); } catch {} S.confirm = "delitem-" + it2.dataset.hist; renderHistorico(); }, 5000); });
+  document.addEventListener("pointermove", e => { if (el && xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 12) fim(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(n => document.addEventListener(n, fim));
+  document.addEventListener("click", e => { if (engolir && e.target.closest && e.target.closest("[data-hist]")) { e.stopPropagation(); e.preventDefault(); } engolir = false; }, true);
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(".hist-item > button[data-hist]")) e.preventDefault(); });
+})();
 /* Histórico: segurar 5 s num exercício do treino para excluir */
 (() => { let t = null, el = null, xy = null;
   const fim = () => { clearTimeout(t); t = null; if (el) el.classList.remove("holding"); el = null; };
@@ -3811,12 +3826,17 @@ function bikeSalvar() {
     S.bike = [...(S.bike || []).filter(b => b.id !== id), { ...o, id }]; save("bike", id, o); }
   toast(`🚴 Bike anotada: ${F.quem.map(NOME_Q).join(", ")} · ${kmTxt(km)} km`); S.bikeForm = null; showPerfil();
 }
+function histDelBox(hid, col) {   // confirmação ao segurar 5 s no item do histórico
+  if (S.confirm !== "delitem-" + hid) return "";
+  const tipo = hid.startsWith("domingo:") ? "este Sorteio de domingo" : hid.startsWith("bike:") ? "esta pedalada" : "este treino";
+  return `<div class="confirm" style="margin:0 12px 12px"><span>Excluir ${tipo} do histórico?</span><button class="btn small danger solid" data-delitem-yes="${hid}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`;
+}
 function histBike(b) {
   const d = parseYmd(b.data), hid = "bike:" + b.id, open = S.openHist === hid, k = kcalDe({ b });
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
     <span class="hist-t"><b>Bike · ${esc(NOME_Q(b.pessoa))}</b><br><small class="muted num">${+b.km ? `${kmTxt(+b.km)} km` : `${b.min} min`} · ${(BIKE_INT[b.int] || BIKE_INT.moderada).nome.toLowerCase()}<br>🔥 ${kcalTxt(k)} kcal</small></span>
-    <span class="hist-quem" title="Bike">${S.perfisCfg?.bike?.foto ? avatar("bike") : `<span class="pav bike-av mini-av" aria-hidden="true">🚴</span>`}</span></button>
+    <span class="hist-quem" title="Bike">${S.perfisCfg?.bike?.foto ? avatar("bike") : `<span class="pav bike-av mini-av" aria-hidden="true">🚴</span>`}</span></button>${histDelBox(hid, "")}
     ${open ? `<div class="hist-detail">${S.confirm === "del-" + hid ? `<div class="confirm"><span>Excluir esta pedalada?</span><button class="btn small danger solid" data-delbike="${b.id}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`
       : `<button class="btn small ghost" data-delhist="${hid}" style="align-self:flex-start;color:var(--danger)">Excluir pedalada</button>`}</div>` : ""}</div>`;
 }
@@ -3827,7 +3847,7 @@ function histSessao(s, dono) {   // um treino (musculação ou Tabata) de qualqu
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
     <span class="hist-t"><b>${esc(s.fichaNome)}</b><br><small class="muted num">${s.tipo === "tabata" ? `Tabata · ${Math.max(0, ...(s.exercicios || []).map(e => e.rounds || 0))}/${s.rounds} sequências` : `${n} ${n === 1 ? "série" : "séries"}${v ? ` · ${N.p1} ${kg(v)} kg` : ""}${v2 ? ` · ${N.p2} ${kg(v2)} kg` : ""}`}${dur != null ? ` · ${dur} min` : ""}${(k => Object.keys(k).length ? `<br>🔥 ${kcalTxt(k)} kcal` : "")(kcalDe({ s, dono }))}</small></span>
-    <span class="hist-quem" title="${dono === "alice" ? "Alice" : `${N.p1} e ${N.p2}`}">${avatar(dono)}</span></button>
+    <span class="hist-quem" title="${dono === "alice" ? "Alice" : `${N.p1} e ${N.p2}`}">${avatar(dono)}</span></button>${histDelBox(hid, col)}
     ${open ? `<div class="hist-detail">${s.tipo === "tabata" || dono === "alice" ? "" : `<div class="muted" style="font-size:12px">Carga ${N.p1}/${N.p2} × repetições</div>`}${(s.exercicios || []).map((e, ei) => { if (S.confirm === "delex-" + hid + "|" + ei) return `<div class="confirm"><span>Excluir <b>${esc(e.nome)}</b> deste treino?</span><button class="btn small danger solid" data-delex-yes="${hid}|${ei}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`; if (s.tipo === "tabata") return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${e.rounds || 0}/${s.rounds} sequências</span></div>`; const f = (e.series || []).filter(x => x.feito);
       return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${f.length ? f.map(x => `${kg(num(x.carga))}${x.b && ehBarra(e) ? "+" + x.b + "b" : ""}${x.carga2 !== undefined && x.carga2 !== "" ? "/" + kg(num(x.carga2)) + (x.b2 && ehBarra(e) ? "+" + x.b2 + "b" : "") : ""}${ehBarra(e) ? " BARRAS" : ""}×${esc(x.reps)}`).join(" · ") : "não feito"}</span></div>`; }).join("")}
       ${s.obs ? `<div class="muted">“${esc(s.obs)}”</div>` : ""}
@@ -3840,7 +3860,7 @@ function histDomingo(h) {   // um Sorteio Fit de domingo
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
     <span class="hist-t"><b>Sorteio Fit de domingo</b><br><small class="muted">${jog.map(j => esc(j.nome)).join(", ")} · ${nEx} exercícios<br>🔥 ${kcalTxt(kcalDe({ h }))} kcal</small></span>
-    <span class="hist-quem" title="Treino de domingo">${avatar("domingo")}</span></button>
+    <span class="hist-quem" title="Treino de domingo">${avatar("domingo")}</span></button>${histDelBox(hid, "")}
     ${open ? `<div class="hist-detail">${jog.map(j => `<div class="hist-sf"><b style="color:${esc(j.cor || "inherit")}">${esc(j.nome)}</b>${SF_CATS.map(c => { const v = h.fichas?.[j.id]?.[c.k]; if (!v || v.ex == null) return "";
       return `<div class="exl"><span>${esc(sfEx(c.k, v.ex)[0])} <small class="muted">${esc(c.nome)}</small></span><span class="num">${v.carga ? esc(String(v.carga).toLowerCase()) : ""}${v.reps ? ` · ${/s$/.test(v.reps) ? v.reps.replace("s", " s") : v.reps + " reps"}` : ""}</span></div>`; }).join("")}</div>`).join("")}</div>` : ""}</div>`;
 }
@@ -4010,6 +4030,11 @@ app.addEventListener("click", appClick = e => {
   if (d.act === "hist-mais") { S.histMais = (S.histMais || 60) + 60; return renderHistorico(); }
   if (d.hist) { S.openHist = S.openHist === d.hist ? null : d.hist; S.confirm = null; return renderHistorico(); }
   if (d.delhist) { S.confirm = "del-" + d.delhist; return renderHistorico(); }
+  if (d.delitemYes) { const hid = d.delitemYes, id = hid.slice(hid.indexOf(":") + 1); S.confirm = null;
+    if (hid.startsWith("domingo:")) { S.sfHist = (S.sfHist || []).filter(h => h.id !== id); remove("domingo_hist", id); toast("Sorteio de domingo excluído"); }
+    else if (hid.startsWith("bike:")) { S.bike = (S.bike || []).filter(b => b.id !== id); remove("bike", id); toast("Pedalada excluída"); }
+    else { const dono = hid.split(":")[0]; if (dono === S.perfil) S.sessoes = S.sessoes.filter(x => x.id !== id); else S.histOutro = (S.histOutro || []).filter(x => x.id !== id); remove(d.col || C("sessoes"), id); toast("Treino excluído"); }
+    return renderHistorico(); }
   if (d.delexYes) { const [hid, ei] = d.delexYes.split("|"), [dono, id] = hid.split(":"), lista = dono === S.perfil ? S.sessoes : (S.histOutro || []), ses = lista.find(x => x.id === id);
     S.confirm = null; if (!ses) return renderHistorico();
     const nome = ses.exercicios?.[+ei]?.nome; ses.exercicios.splice(+ei, 1); save(d.col || C("sessoes"), ses.id, ses); toast(`${nome || "Exercício"} excluído do treino`); return renderHistorico(); }
