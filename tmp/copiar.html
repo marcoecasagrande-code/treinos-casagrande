@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#111;color:#fff;font:20px sans-serif">
+<button id=b style="font-size:28px;padding:30px;margin:20px">Copiar imagem</button><div id=s></div><img id=i src="noel.jpg" style="max-width:300px;display:block">
+<script>
+b.onclick=async()=>{try{const im=document.getElementById('i');const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);
+const blob=await new Promise(r=>c.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);s.textContent='COPIADO';}catch(e){s.textContent='erro '+e.message}};
+</script>
