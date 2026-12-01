@@ -1003,6 +1003,12 @@ body.treinando{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #tvp .tvs .r::before{content:none}
 #tvp .tvs .ck{border-radius:10px;width:clamp(16px,2.3em,44px);height:100%;max-height:2.3em;aspect-ratio:1}
 #tvp .tvs.done .tvf{opacity:.55}
+/* casal: 2 cargas + reps no mesmo espaço — reps menores e sem o − + decorativo */
+#tvp .tvs:not(.solo){grid-template-columns:1.2em minmax(0,1fr) minmax(0,1fr) 4.6em auto}
+#tvp .tvs:not(.solo) .r{font-size:.78em;width:100%;min-width:0;padding:0 .25em;white-space:nowrap;overflow:hidden}
+#tvp .tvs:not(.solo) .tvf{justify-content:center}
+#tvp .tvs:not(.solo) .tvf i{display:none}
+#tvp .tvs:not(.solo) .tvf em{font-size:.95em}
 #tvp .tvs .p1{color:#b88700}
 :root[data-theme="dark"] #tvp .tvs .p1{color:#ffc93c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tvp .tvs .p1{color:#ffc93c}}
