@@ -885,6 +885,9 @@ body.tv-on #rest{display:none!important}
 .rclock.fim .rc-face{fill:#ffe1e1}
 .rclock.fim svg{animation:rcPulse .5s ease-in-out infinite alternate}
 @keyframes rcPulse{to{transform:scale(1.06)}}
+.exl[data-hexl]{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.exl[data-hexl]::after{content:"";position:absolute;left:0;bottom:-2px;height:3px;width:0;background:var(--danger,#e5484d);border-radius:2px}
+.exl[data-hexl].holding::after{width:100%;transition:width 5s linear}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -2996,6 +2999,17 @@ function tickRest() {
     <div class="rest-txt"><small>Descanso</small></div>
     <div class="rest-bts"><button data-rest="15">+15s</button><button data-rest="skip">Pular</button>${S.perfil === "alice" ? `<button data-rest="voz" class="rest-voz" aria-label="Voz da contagem (toque liga/desliga, segure para escolher)">${vozEscolhida() === "off" ? "🔇" : "🔊"}</button>` : ""}</div></div>`;
 }
+
+/* Histórico: segurar 5 s num exercício do treino para excluir */
+(() => { let t = null, el = null, xy = null;
+  const fim = () => { clearTimeout(t); t = null; if (el) el.classList.remove("holding"); el = null; };
+  document.addEventListener("pointerdown", e => { const it = e.target.closest && e.target.closest("[data-hexl]"); if (!it) return;
+    fim(); el = it; xy = [e.clientX, e.clientY]; it.classList.add("holding");
+    t = setTimeout(() => { const it2 = el; fim(); if (!it2) return; try { navigator.vibrate && navigator.vibrate(40); } catch {} S.confirm = "delex-" + it2.dataset.hexl; renderHistorico(); }, 5000); });
+  document.addEventListener("pointermove", e => { if (el && xy && Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 12) fim(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(n => document.addEventListener(n, fim));
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-hexl]")) e.preventDefault(); });
+})();
 /* relógio analógico do descanso, por cima da animação do exercício da série concluída */
 function relogioSvg(fr, left) {
   const a = 2 * Math.PI * fr, x = 50 + 40 * Math.sin(a), y = 50 - 40 * Math.cos(a), hx = 50 + 34 * Math.sin(a), hy = 50 - 34 * Math.cos(a);
@@ -3814,8 +3828,8 @@ function histSessao(s, dono) {   // um treino (musculação ou Tabata) de qualqu
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
     <span class="hist-t"><b>${esc(s.fichaNome)}</b><br><small class="muted num">${s.tipo === "tabata" ? `Tabata · ${Math.max(0, ...(s.exercicios || []).map(e => e.rounds || 0))}/${s.rounds} sequências` : `${n} ${n === 1 ? "série" : "séries"}${v ? ` · ${N.p1} ${kg(v)} kg` : ""}${v2 ? ` · ${N.p2} ${kg(v2)} kg` : ""}`}${dur != null ? ` · ${dur} min` : ""}${(k => Object.keys(k).length ? `<br>🔥 ${kcalTxt(k)} kcal` : "")(kcalDe({ s, dono }))}</small></span>
     <span class="hist-quem" title="${dono === "alice" ? "Alice" : `${N.p1} e ${N.p2}`}">${avatar(dono)}</span></button>
-    ${open ? `<div class="hist-detail">${s.tipo === "tabata" || dono === "alice" ? "" : `<div class="muted" style="font-size:12px">Carga ${N.p1}/${N.p2} × repetições</div>`}${(s.exercicios || []).map(e => { if (s.tipo === "tabata") return `<div class="exl"><span>${esc(e.nome)}</span><span class="num">${e.rounds || 0}/${s.rounds} sequências</span></div>`; const f = (e.series || []).filter(x => x.feito);
-      return `<div class="exl"><span>${esc(e.nome)}</span><span class="num">${f.length ? f.map(x => `${kg(num(x.carga))}${x.b && ehBarra(e) ? "+" + x.b + "b" : ""}${x.carga2 !== undefined && x.carga2 !== "" ? "/" + kg(num(x.carga2)) + (x.b2 && ehBarra(e) ? "+" + x.b2 + "b" : "") : ""}${ehBarra(e) ? " BARRAS" : ""}×${esc(x.reps)}`).join(" · ") : "não feito"}</span></div>`; }).join("")}
+    ${open ? `<div class="hist-detail">${s.tipo === "tabata" || dono === "alice" ? "" : `<div class="muted" style="font-size:12px">Carga ${N.p1}/${N.p2} × repetições</div>`}${(s.exercicios || []).map((e, ei) => { if (S.confirm === "delex-" + hid + "|" + ei) return `<div class="confirm"><span>Excluir <b>${esc(e.nome)}</b> deste treino?</span><button class="btn small danger solid" data-delex-yes="${hid}|${ei}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`; if (s.tipo === "tabata") return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${e.rounds || 0}/${s.rounds} sequências</span></div>`; const f = (e.series || []).filter(x => x.feito);
+      return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${f.length ? f.map(x => `${kg(num(x.carga))}${x.b && ehBarra(e) ? "+" + x.b + "b" : ""}${x.carga2 !== undefined && x.carga2 !== "" ? "/" + kg(num(x.carga2)) + (x.b2 && ehBarra(e) ? "+" + x.b2 + "b" : "") : ""}${ehBarra(e) ? " BARRAS" : ""}×${esc(x.reps)}`).join(" · ") : "não feito"}</span></div>`; }).join("")}
       ${s.obs ? `<div class="muted">“${esc(s.obs)}”</div>` : ""}
       ${S.confirm === "del-" + hid ? `<div class="confirm"><span>Excluir este treino do histórico?</span><button class="btn small danger solid" data-delhist-yes="${hid}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`
         : `<button class="btn small ghost" data-delhist="${hid}" style="align-self:flex-start;color:var(--danger)">Excluir treino</button>`}</div>` : ""}</div>`;
@@ -3996,6 +4010,9 @@ app.addEventListener("click", appClick = e => {
   if (d.act === "hist-mais") { S.histMais = (S.histMais || 60) + 60; return renderHistorico(); }
   if (d.hist) { S.openHist = S.openHist === d.hist ? null : d.hist; S.confirm = null; return renderHistorico(); }
   if (d.delhist) { S.confirm = "del-" + d.delhist; return renderHistorico(); }
+  if (d.delexYes) { const [hid, ei] = d.delexYes.split("|"), [dono, id] = hid.split(":"), lista = dono === S.perfil ? S.sessoes : (S.histOutro || []), ses = lista.find(x => x.id === id);
+    S.confirm = null; if (!ses) return renderHistorico();
+    const nome = ses.exercicios?.[+ei]?.nome; ses.exercicios.splice(+ei, 1); save(d.col || C("sessoes"), ses.id, ses); toast(`${nome || "Exercício"} excluído do treino`); return renderHistorico(); }
   if (d.delhistYes) { const [dono, id] = d.delhistYes.split(":"); if (dono === S.perfil) S.sessoes = S.sessoes.filter(s => s.id !== id); else S.histOutro = (S.histOutro || []).filter(s => s.id !== id); S.confirm = null; remove(d.col || C("sessoes"), id); toast("Treino excluído"); return renderHistorico(); }
   switch (d.act) {
     case "finish-next": { clearInterval(tbInt); TB = null; musicStop(); const s = S.draft; s.concluida = true; s.fim = new Date().toISOString(); s.obs = $("#sess-obs")?.value || ""; const i = S.sessoes.findIndex(x => x.id === s.id); if (i >= 0) S.sessoes[i] = JSON.parse(JSON.stringify(s)); save(C("sessoes"), s.id, s); S.draft = null; restEnd = 0; tickRest(); toast("Tabata salvo! Vamos ao próximo."); S.pick = null; return startSession(t.dataset.next, "tabata"); }
