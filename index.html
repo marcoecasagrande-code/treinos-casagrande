@@ -868,6 +868,19 @@ body.natal #sftv{padding-top:calc(max(1.2vh,env(safe-area-inset-top,0px)) + 18px
 .com-gorro .gorro{position:absolute;width:78%;left:40%;top:-44%;transform:rotate(18deg);pointer-events:none;overflow:visible;z-index:1}
 .hist-quem .gorro{display:none}
 .perfil .gorro{display:none}
+/* relógio analógico do descanso por cima da animação */
+.anim-btn{position:relative}
+.rclock{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,16,.72);border-radius:inherit;pointer-events:none;z-index:2}
+.rclock svg{width:92%;height:92%;display:block}
+.rc-face{fill:#fff;stroke:#1d2127;stroke-width:3}
+.rc-pie{fill:#ffc93c;opacity:.9}
+.rc-tk line{stroke:#1d2127;stroke-width:3;stroke-linecap:round}
+.rc-hand{stroke:#e5484d;stroke-width:4;stroke-linecap:round}
+.rc-dot{fill:#1d2127}
+.rc-n{font:800 20px/1 var(--display,system-ui);text-anchor:middle;fill:#1d2127}
+.rclock.fim .rc-face{fill:#ffe1e1}
+.rclock.fim svg{animation:rcPulse .5s ease-in-out infinite alternate}
+@keyframes rcPulse{to{transform:scale(1.06)}}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -2808,7 +2821,7 @@ function renderSession(remote) {
     const last = lastFor(ex.nome, s.id, ex.antes); const ak = ANIM.keyFor(ex); const mu = ANIM.muscles(ak, ex.mus);
     const all = ex.series.length && ex.series.every(x => x.feito);
     return `<section class="ex ${all ? "complete" : ""}" data-exid="${ex.id}">
-      <div class="ex-head"><button class="anim-btn" data-demo="${ak}" data-mus="${esc(ex.mus || "")}" data-nome="${esc(ex.nome)}" aria-label="Ver execução de ${esc(ex.nome)}">${ANIM.svg(ak)}</button>
+      <div class="ex-head"><button class="anim-btn" data-rex="${ex.id}" data-demo="${ak}" data-mus="${esc(ex.mus || "")}" data-nome="${esc(ex.nome)}" aria-label="Ver execução de ${esc(ex.nome)}">${ANIM.svg(ak)}</button>
         <div class="t">${S.exEd === ex.id ? `<div class="ex-ren"><input id="ex-ren-in" value="${esc(ex.nome)}" aria-label="Novo nome do exercício" autocomplete="off"><div class="ex-ren-b"><button class="btn small primary" data-exren="${ex.id}">Salvar</button><button class="btn small" data-exren-x="1">Cancelar</button></div></div>`
           : `<h3 class="ex-nome" data-exnome="${ex.id}">${esc(ex.nome)} ${all ? `<span class="chip ok">Feito</span>` : ""}</h3>`}
         <div class="target num">${ex.series.length} × ${esc(ex.repsAlvo || "")} · descanso ${esc(ex.descanso || 60)} s</div>
@@ -2901,7 +2914,7 @@ function renderTv() {
     <div class="tvp-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${exs.map((ex, k) => {
       const all = ex.series.length && ex.series.every(x => x.feito), ak = ANIM.keyFor(ex);
       return `<section class="tvx ${all ? "complete" : ""} ${k === cur ? "cur" : ""}">
-        <div class="tvx-h"><button class="anim-btn" data-demo="${ak}" data-mus="${esc(ex.mus || "")}" data-nome="${esc(ex.nome)}" aria-label="Ver execução de ${esc(ex.nome)}">${ANIM.svg(ak)}</button>
+        <div class="tvx-h"><button class="anim-btn" data-rex="${ex.id}" data-demo="${ak}" data-mus="${esc(ex.mus || "")}" data-nome="${esc(ex.nome)}" aria-label="Ver execução de ${esc(ex.nome)}">${ANIM.svg(ak)}</button>
           <div style="min-width:0"><b>${esc(ex.nome)}</b><small>${ex.series.length} × ${esc(ex.repsAlvo || "")} · ${esc(ex.descanso || 60)} s</small></div></div>
         <div class="tvx-s">${ex.series.map((x, i) => `<button class="tvs ${x.feito ? "done" : ""} ${solo() ? "solo" : ""}" data-tvset="${ex.id}|${i}" aria-pressed="${!!x.feito}" aria-label="Série ${i + 1} de ${esc(ex.nome)}">
           <span class="n">${i + 1}</span><span class="tvf p1"><i>−</i><em>${v(x.carga)}${uTv(ex, x.carga, x.b)}</em><i>+</i></span>${solo() ? "" : `<span class="tvf p2"><i>−</i><em>${v(x.carga2)}${uTv(ex, x.carga2, x.b2)}</em><i>+</i></span>`}<span class="r">${v(x.reps)}</span><span class="ck">${ck}</span></button>`).join("")}</div>
@@ -2945,7 +2958,10 @@ function startSession(fid, mode) {
 
 /* ---------- descanso ---------- */
 let restT = null, restEnd = 0, restTotal = 0, restFalado = null;
-function startRest(sec) {
+let restEx = null, restBip = null;
+function startRest(sec, exId = null) {
+  restEx = exId; restBip = null;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch {}
   restFalado = null; try { if (S.perfil === "alice" && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch {}
   restTotal = sec; restEnd = Date.now() + sec * 1000; clearInterval(restT); tickRest(); restT = setInterval(tickRest, 250);
 }
@@ -2955,12 +2971,34 @@ function tickRest() {
     if (left >= 1 && left <= 5 && restFalado !== left) { restFalado = left; falar(fala("n")[left], { rate: 1.3, pitch: 1.2 }); }
     if (left <= 0 && restFalado !== 0) { restFalado = 0; falar("GO!", { rate: 1.2, pitch: 1.4 }); }
   }
+  if (restEnd && left >= 1 && left <= 3 && restBip !== left) { restBip = left; beep(880, 120, .32); }
+  if (restEnd && left <= 0 && restBip !== 0) { restBip = 0; beep(1175, 450, .36); }
+  relogioDescanso(left);
   if (left <= 0) { clearInterval(restT); el.hidden = true; document.body.classList.remove("resting"); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {} toast("Descanso terminado. Próxima série!"); return; }
   el.hidden = false; document.body.classList.add("resting");
   const C0 = 125.66, fr = Math.max(0, Math.min(1, left / restTotal));
   el.innerHTML = `<div class="rest-in"><div class="rest-ring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="trk"/><circle cx="24" cy="24" r="20" class="prg" stroke-dasharray="${C0}" stroke-dashoffset="${(C0 * (1 - fr)).toFixed(1)}"/></svg><span class="time">${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</span></div>
     <div class="rest-txt"><small>Descanso</small></div>
     <div class="rest-bts"><button data-rest="15">+15s</button><button data-rest="skip">Pular</button>${S.perfil === "alice" ? `<button data-rest="voz" class="rest-voz" aria-label="Voz da contagem (toque liga/desliga, segure para escolher)">${vozEscolhida() === "off" ? "🔇" : "🔊"}</button>` : ""}</div></div>`;
+}
+/* relógio analógico do descanso, por cima da animação do exercício da série concluída */
+function relogioSvg(fr, left) {
+  const a = 2 * Math.PI * fr, x = 50 + 40 * Math.sin(a), y = 50 - 40 * Math.cos(a), hx = 50 + 34 * Math.sin(a), hy = 50 - 34 * Math.cos(a);
+  const ticks = Array.from({ length: 12 }, (_, i) => { const t = i * Math.PI / 6, r1 = i % 3 ? 41 : 37; return `<line x1="${(50 + r1 * Math.sin(t)).toFixed(1)}" y1="${(50 - r1 * Math.cos(t)).toFixed(1)}" x2="${(50 + 45 * Math.sin(t)).toFixed(1)}" y2="${(50 - 45 * Math.cos(t)).toFixed(1)}"/>`; }).join("");
+  const setor = fr >= .999 ? `<circle cx="50" cy="50" r="40" class="rc-pie"/>` : fr > 0 ? `<path d="M50 50 L50 10 A40 40 0 ${fr > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" class="rc-pie"/>` : "";
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" class="rc-face"/>${setor}<g class="rc-tk">${ticks}</g>
+    <line x1="50" y1="50" x2="${hx.toFixed(2)}" y2="${hy.toFixed(2)}" class="rc-hand"/><circle cx="50" cy="50" r="4" class="rc-dot"/>
+    <text x="50" y="74" class="rc-n">${left}</text></svg>`;
+}
+function relogioDescanso(left) {
+  const ativo = restEnd && left > 0 && restEx;
+  document.querySelectorAll(".rclock").forEach(c => { if (!ativo || c.parentElement.dataset.rex !== restEx) c.remove(); });
+  if (!ativo) return;
+  const fr = Math.max(0, Math.min(1, 1 - (restEnd - Date.now()) / (restTotal * 1000)));
+  document.querySelectorAll(`.anim-btn[data-rex="${CSS.escape(restEx)}"]`).forEach(b => {
+    let c = b.querySelector(":scope > .rclock"); if (!c) { c = document.createElement("span"); c.className = "rclock"; b.appendChild(c); }
+    c.classList.toggle("fim", left <= 3); c.innerHTML = relogioSvg(fr, left);
+  });
 }
 /* 🔊 da barra de descanso (Alice): toque liga/desliga a voz; segurar abre a escolha de voz e idioma */
 let vozHold = null, vozHoldFired = false;
@@ -3891,7 +3929,7 @@ app.addEventListener("click", appClick = e => {
   if (d.tvset && S.draft) {
     const [eid, si] = d.tvset.split("|"); const ex = S.draft.exercicios.find(x => x.id === eid); if (!ex) return; const i = +si, x = ex.series[i];
     x.feito = !x.feito;
-    if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((sx, j) => { if (j > i && !sx.feito && x[k] !== "" && num(sx[k]) !== num(x[k])) sx[k] = x[k]; }); startRest(+ex.descanso || 60); }
+    if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((sx, j) => { if (j > i && !sx.feito && x[k] !== "" && num(sx[k]) !== num(x[k])) sx[k] = x[k]; }); startRest(+ex.descanso || 60, ex.id); }
     saveDraft(0); return renderSession(S.draft);
   }
   // treino ativo
@@ -3905,7 +3943,7 @@ app.addEventListener("click", appClick = e => {
       x.feito = !x.feito; setEl.classList.toggle("done", x.feito); t.setAttribute("aria-pressed", x.feito);
       const sec = setEl.closest(".ex"); const all = ex.series.every(s => s.feito); sec.classList.toggle("complete", all);
       // propaga carga para as séries seguintes ainda não feitas
-      if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((s, i) => { if (i > +setEl.dataset.i && !s.feito && x[k] !== "" && num(s[k]) !== num(x[k])) { s[k] = x[k]; const inp = sec.querySelectorAll(`input[data-k="${k}"]`)[i]; if (inp) inp.value = s[k]; } }); startRest(+ex.descanso || 60); }
+      if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((s, i) => { if (i > +setEl.dataset.i && !s.feito && x[k] !== "" && num(s[k]) !== num(x[k])) { s[k] = x[k]; const inp = sec.querySelectorAll(`input[data-k="${k}"]`)[i]; if (inp) inp.value = s[k]; } }); startRest(+ex.descanso || 60, ex.id); }
       refreshStats(); return saveDraft(0);
     }
   }
