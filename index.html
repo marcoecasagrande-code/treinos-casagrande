@@ -2968,8 +2968,7 @@ function startRest(sec, exId = null) {
 function tickRest() {
   const el = $("#rest"); const left = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
   if (S.perfil === "alice" && restEnd) {   // Alice: últimos 5 segundos narrados e "GO!"
-    if (left >= 1 && left <= 5 && restFalado !== left) { restFalado = left; falar(fala("n")[left], { rate: 1.3, pitch: 1.2 }); }
-    if (left <= 0 && restFalado !== 0) { restFalado = 0; falar("GO!", { rate: 1.2, pitch: 1.4 }); }
+    if (left >= 1 && left <= 3 && restFalado !== left) { restFalado = left; falar(fala("n")[left], { rate: 1.3, pitch: 1.2 }); }
   }
   if (restEnd && left >= 1 && left <= 3 && restBip !== left) { restBip = left; beep(880, 120, .32); }
   if (restEnd && left <= 0 && restBip !== 0) { restBip = 0; beep(1175, 450, .36); }
@@ -3000,7 +2999,7 @@ function relogioDescanso(left) {
     c.classList.toggle("fim", left <= 3); c.innerHTML = relogioSvg(fr, left);
   });
 }
-/* 🔊 da barra de descanso (Alice): toque liga/desliga a voz; segurar abre a escolha de voz e idioma */
+/* 🔊 da barra de descanso (Alice: fala só 3, 2, 1): toque liga/desliga a voz; segurar abre a escolha de voz e idioma */
 let vozHold = null, vozHoldFired = false;
 $("#rest").addEventListener("pointerdown", e => { if (!e.target.closest('[data-rest="voz"]')) return; vozHoldFired = false; clearTimeout(vozHold); vozHold = setTimeout(() => { vozHoldFired = true; try { navigator.vibrate && navigator.vibrate(30); } catch {} menuVoz(); }, 600); });
 ["pointerup", "pointercancel", "pointerleave"].forEach(n => $("#rest").addEventListener(n, () => clearTimeout(vozHold)));
