@@ -854,7 +854,7 @@ body.perfil-casal{--accent:#d49c00;--accent-soft:#fdf1cc;--accent-ink:#241a00;--
 .dado{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.4em;margin-right:.35em;flex:none}
 .stv-dice .dado,.dom-av .dado,.sf-dice .dado{width:1.1em;height:1.1em;margin:0;vertical-align:middle}
 .sf-dice .dado{width:56px;height:56px}
-/* ---------- Natal: guirlanda de 1º a 26 de dezembro (some sozinha depois) ---------- */
+/* ---------- Natal: guirlanda de 1º a 25 de dezembro (some sozinha no dia 26) ---------- */
 .guirlanda{position:absolute;left:0;right:0;height:26px;pointer-events:none;z-index:2;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'><path d='M0 4 Q30 22 60 4 Q90 22 120 4' stroke='%23175c2e' stroke-width='9' fill='none' stroke-linecap='round'/><path d='M0 4 Q30 22 60 4 Q90 22 120 4' stroke='%232f8f4e' stroke-width='5' fill='none' stroke-dasharray='3 4' stroke-linecap='round'/><circle cx='60' cy='5' r='5' fill='%23d42b2b'/><circle cx='58.5' cy='3.5' r='1.6' fill='%23fff' opacity='.6'/></svg>") repeat-x 0 0/120px 26px}
 .guirlanda::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'><g><circle cx='18' cy='13' r='3.4' fill='%23ffc93c'/><circle cx='42' cy='13' r='3.4' fill='%235ec8ff'/><circle cx='78' cy='13' r='3.4' fill='%23ff6b6b'/><circle cx='102' cy='13' r='3.4' fill='%23ffffff'/></g></svg>") repeat-x 0 0/120px 26px;animation:pisca 1.6s steps(2,jump-none) infinite;filter:drop-shadow(0 0 3px rgba(255,220,120,.9))}
 @keyframes pisca{0%{opacity:1}100%{opacity:.25}}
@@ -1669,8 +1669,8 @@ const S = { db: null, offline: false, fichas: [], sessoes: [], fichasLoaded: fal
   pessoas: { p1: "Pessoa 1", p2: "Pessoa 2" }, view: "treino", editing: null, openHist: null, confirm: null, evoEx: "", draft: null };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-// Natal: guirlanda de 1º a 26/12; no dia 27 some sozinha
-function natalAtivo(d = new Date()) { return d.getMonth() === 11 && d.getDate() <= 26; }
+// Natal: guirlanda de 1º a 25/12; no dia 26 some sozinha
+function natalAtivo(d = new Date()) { return d.getMonth() === 11 && d.getDate() <= 25; }
 function enfeitarNatal() {
   const on = natalAtivo();
   document.body.classList.toggle("natal", on);

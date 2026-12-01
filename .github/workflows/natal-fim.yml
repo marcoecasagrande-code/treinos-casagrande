@@ -1,0 +1,19 @@
+name: Fim do Natal — volta o ícone original
+on:
+  schedule:
+    - cron: "5 3 26 12 *"   # 26/12 às 00:05 de Brasília
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voltar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restaura os ícones sem gorro
+        run: |
+          cp tools/icones-originais/icon-192.png tools/icones-originais/icon-512.png tools/icones-originais/apple-touch-icon.png .
+          git config user.name "marcoecasagrande-code"
+          git config user.email "marcoecasagrande-code@users.noreply.github.com"
+          git add icon-192.png icon-512.png apple-touch-icon.png
+          git diff --cached --quiet && echo "nada a mudar" || (git commit -m "Fim do Natal: volta o ícone original" && git push)
