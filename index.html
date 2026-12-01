@@ -819,7 +819,9 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .perfil-baixo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .perfil-atalho{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .perfil-atalho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.perfil-atalho.on{border-color:var(--accent);background:var(--accent-soft)}
-.perfil-med{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.perfil-med{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:center;margin:4px 0 24px;padding:12px;border:1px solid var(--accent);border-radius:14px;background:var(--surface)}
+.perfil-med small{grid-column:1/-1;text-align:center;font-weight:700;font-size:14px}
+.perfil-med .btn{min-height:46px;font-size:15px}
 .perfil-row{position:relative}
 .perfil-row .perfil-card{width:100%}
 .foto-badge{position:absolute;left:72px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid #4a4f57;background:#15181d;color:#6e747c;cursor:pointer;padding:0;font-weight:700;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
@@ -4391,7 +4393,7 @@ $("#perfil").addEventListener("click", e => {
   if (bk && S.bikeForm) { const F = S.bikeForm; F.km = $("#bike-km")?.value ?? F.km; F.data = $("#bike-data")?.value || F.data;
     if (bk.dataset.bkq) F.quem = [bk.dataset.bkq];   // só uma pessoa por vez
     if (bk.dataset.bkm) F.km = bk.dataset.bkm; if (bk.dataset.bki) F.int = bk.dataset.bki; return showPerfil(); }
-  if (pa && pa.dataset.pa === "medidas") { S.medEscolha = !S.medEscolha; return showPerfil(); }
+  if (pa && pa.dataset.pa === "medidas") { S.medEscolha = !S.medEscolha; showPerfil(); if (S.medEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
   if (pa && pa.dataset.pa === "historico") {   // histórico da família (vale de qualquer perfil)
     S.medEscolha = false; if (!S.perfil) { S.perfil = "casal"; try { localStorage.setItem("perfil", "casal"); } catch {} }
     $("#perfil").hidden = true; paintPerfil(); if (!unsubs.length) connect(); return irPara("historico");
