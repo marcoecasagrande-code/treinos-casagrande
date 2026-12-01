@@ -854,6 +854,13 @@ body.perfil-casal{--accent:#d49c00;--accent-soft:#fdf1cc;--accent-ink:#241a00;--
 .dado{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.4em;margin-right:.35em;flex:none}
 .stv-dice .dado,.dom-av .dado,.sf-dice .dado{width:1.1em;height:1.1em;margin:0;vertical-align:middle}
 .sf-dice .dado{width:56px;height:56px}
+/* ---------- Natal: guirlanda de 1º a 26 de dezembro (some sozinha depois) ---------- */
+.guirlanda{position:absolute;left:0;right:0;height:26px;pointer-events:none;z-index:2;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'><path d='M0 4 Q30 22 60 4 Q90 22 120 4' stroke='%23175c2e' stroke-width='9' fill='none' stroke-linecap='round'/><path d='M0 4 Q30 22 60 4 Q90 22 120 4' stroke='%232f8f4e' stroke-width='5' fill='none' stroke-dasharray='3 4' stroke-linecap='round'/><circle cx='60' cy='5' r='5' fill='%23d42b2b'/><circle cx='58.5' cy='3.5' r='1.6' fill='%23fff' opacity='.6'/></svg>") repeat-x 0 0/120px 26px}
+.guirlanda::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'><g><circle cx='18' cy='13' r='3.4' fill='%23ffc93c'/><circle cx='42' cy='13' r='3.4' fill='%235ec8ff'/><circle cx='78' cy='13' r='3.4' fill='%23ff6b6b'/><circle cx='102' cy='13' r='3.4' fill='%23ffffff'/></g></svg>") repeat-x 0 0/120px 26px;animation:pisca 1.6s steps(2,jump-none) infinite;filter:drop-shadow(0 0 3px rgba(255,220,120,.9))}
+@keyframes pisca{0%{opacity:1}100%{opacity:.25}}
+header.top .guirlanda{bottom:-20px}
+#perfil .guirlanda{position:fixed;top:env(safe-area-inset-top,0px)}
+@media (prefers-reduced-motion:reduce){.guirlanda::after{animation:none}}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -1662,6 +1669,17 @@ const S = { db: null, offline: false, fichas: [], sessoes: [], fichasLoaded: fal
   pessoas: { p1: "Pessoa 1", p2: "Pessoa 2" }, view: "treino", editing: null, openHist: null, confirm: null, evoEx: "", draft: null };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Natal: guirlanda de 1º a 26/12; no dia 27 some sozinha
+function natalAtivo(d = new Date()) { return d.getMonth() === 11 && d.getDate() <= 26; }
+function enfeitarNatal() {
+  const on = natalAtivo();
+  document.body.classList.toggle("natal", on);
+  for (const alvo of [document.querySelector("header.top"), document.getElementById("perfil")]) {
+    if (!alvo) continue; const g = alvo.querySelector(":scope > .guirlanda");
+    if (on && !g) alvo.insertAdjacentHTML("beforeend", '<div class="guirlanda" aria-hidden="true"></div>');
+    if (!on && g) g.remove();
+  }
+}
 const DADO = `<svg class="dado" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="54" cy="95" rx="40" ry="4" fill="#000" opacity=".35"/><g transform="translate(40 2) scale(0.6)"><g transform="matrix(.38 -.20 .38 .20 12 30)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-yt)"/><circle cx="28" cy="28" r="9" fill="#2a2000"/><circle cx="72" cy="72" r="9" fill="#2a2000"/></g><g transform="matrix(.38 .20 0 .42 12 30)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-yl)"/><circle cx="28" cy="28" r="9" fill="#2a2000"/><circle cx="72" cy="28" r="9" fill="#2a2000"/><circle cx="28" cy="72" r="9" fill="#2a2000"/><circle cx="72" cy="72" r="9" fill="#2a2000"/></g><g transform="matrix(.38 -.20 0 .42 50 50)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-yr)"/><circle cx="28" cy="24" r="9" fill="#2a2000"/><circle cx="72" cy="24" r="9" fill="#2a2000"/><circle cx="28" cy="50" r="9" fill="#2a2000"/><circle cx="72" cy="50" r="9" fill="#2a2000"/><circle cx="28" cy="76" r="9" fill="#2a2000"/><circle cx="72" cy="76" r="9" fill="#2a2000"/></g></g><g transform="translate(0 22) scale(0.78)"><g transform="matrix(.38 -.20 .38 .20 12 30)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-gt)"/><circle cx="50" cy="50" r="9" fill="#e5484d"/></g><g transform="matrix(.38 .20 0 .42 12 30)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-gl)"/><circle cx="26" cy="26" r="9" fill="#1b1f27"/><circle cx="74" cy="26" r="9" fill="#1b1f27"/><circle cx="50" cy="50" r="9" fill="#1b1f27"/><circle cx="26" cy="74" r="9" fill="#1b1f27"/><circle cx="74" cy="74" r="9" fill="#1b1f27"/></g><g transform="matrix(.38 -.20 0 .42 50 50)"><rect x="3" y="3" width="94" height="94" rx="16" fill="url(#dd-gr)"/><circle cx="26" cy="26" r="9" fill="#1b1f27"/><circle cx="50" cy="50" r="9" fill="#1b1f27"/><circle cx="74" cy="74" r="9" fill="#1b1f27"/></g></g></svg>`;   // par de dados (gradientes dd-* no <body>)
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -2823,6 +2841,7 @@ function cronoTick() {
 setInterval(cronoTick, 1000);
 const hhmm = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 { const r = document.getElementById("relogio-t"); if (r) r.textContent = hhmm(); }
+enfeitarNatal(); setInterval(enfeitarNatal, 3600000);
 let tvClockT = null;
 function tvTick() {
   const el = $("#tvp"); if (!el || el.hidden) { clearInterval(tvClockT); tvClockT = null; return; }
@@ -4365,7 +4384,7 @@ function showPerfil() {
     </div>
     ${S.medEscolha ? `<div class="perfil-med" role="group" aria-label="Medidas de quem?"><small class="muted">Medidas de quem?</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pmed="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
     </div>`;
-  el.hidden = false;
+  el.hidden = false; enfeitarNatal();
 }
 document.addEventListener("change", e => { if (e.target.id === "tved-prox") S.tvEdProx = e.target.checked; });
 $("#perfil").addEventListener("input", e => { if (e.target.id === "bike-km" && S.bikeForm) { const F = S.bikeForm; F.km = e.target.value.replace(/[^0-9.,]/g, ""); const km = +F.km.replace(",", ".") || 0, p = $(".bike-prev"); const t = km && F.quem.length ? "🔥 " + F.quem.map(q => `${NOME_Q(q)} ≈${bikeKcal(q, { km, int: F.int })}`).join(" · ") + " kcal" : ""; if (p) p.textContent = t; else if (t) { const d = document.createElement("div"); d.className = "bike-prev"; d.textContent = t; $(".bike-b").before(d); } } });
