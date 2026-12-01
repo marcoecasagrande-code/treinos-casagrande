@@ -2902,7 +2902,7 @@ function renderTv() {
   el.innerHTML = `<div class="tvp-top">
       <span class="com-gorro"><span class="letter" style="background:${esc(s.cor || COLORS[1])}">${esc(s.letra || "")}</span>${gorro()}</span>
       <h2>${esc(s.fichaNome)}</h2>
-      <div class="tvp-leg"><span><i style="background:var(--accent)"></i>${esc(nm("p1"))}</span>${solo() ? "" : `<span><i style="background:var(--tv-p2)"></i>${esc(nm("p2"))}</span>`}<span><i style="background:#fdf1cc;border:2px solid #f2b705;box-sizing:border-box"></i>reps</span></div>
+      <div class="tvp-leg"><span><i style="background:var(--accent)"></i>${esc(nm("p1"))}</span>${solo() ? "" : `<span><i style="background:var(--tv-p2)"></i>${esc(nm("p2"))}</span>`}</div>
       <div class="tvp-num tvp-clock" id="tv-clock">${hhmm()}<small>agora</small></div>
       <div class="tvp-num">${d}/${t}<small>séries</small></div>
       <div class="tvp-num"><span id="tv-crono">${cronoFmt(s.inicio)}</span><small>treino</small></div>
