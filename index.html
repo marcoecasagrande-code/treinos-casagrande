@@ -799,6 +799,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .foto-menu label{cursor:pointer}
 .cor-av{display:grid;place-items:center;font-size:44px;border-radius:50%;background:linear-gradient(135deg,#0f6a3c,#1f8f55)}
 .bike-av{display:grid;place-items:center;font-size:44px;border-radius:50%;background:linear-gradient(135deg,#0b5f80,#1690b8)}.bike-av.mini-av{width:30px;height:30px;font-size:17px}
+.cor-av.mini-av{width:30px;height:30px;font-size:17px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#1f7a44,#2fa35e)}
 .bike-form{display:grid;gap:8px;background:var(--surface);border:1px solid var(--accent);border-radius:18px;padding:14px}
 .bike-l{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:grid;gap:6px}
 .bike-l input[type=date]{font:inherit;font-size:16px;font-weight:700;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-transform:none;letter-spacing:0}
@@ -3784,14 +3785,12 @@ function kcalDe(x) {   // { quem: kcal } de um item do histórico
   return out;
 }
 const NOME_Q = q => q === "alice" ? "Alice" : q === "marco" ? (S.casal?.p1 || "Marco") : (S.casal?.p2 || "Moema");
-const corridaKcalDia = d => (S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data === d && +c.km).reduce((a, c) => a + (+c.kcal || Math.round(pesoDe("marco").kg * +c.km)), 0);
-const kcalTxt = (k, dia) => Object.entries(k).map(([q, v]) => { const cr = q === "marco" && dia ? corridaKcalDia(dia) : 0;   // soma a corrida do Marco no mesmo dia
-  return cr ? `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal} + 🏃 ${cr} = <b>${v.kcal + cr}</b>` : `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal}`; }).join(" · ");
+const kcalTxt = k => Object.entries(k).map(([q, v]) => `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal}`).join(" · ");
 function histKcalCard(feed) {   // gasto por dia e por pessoa (últimos 7 dias de treino)
   const dias = {};
   for (const c of S.corridas || []) { if ((c.pessoa || "marco") !== "marco" || !c.data || !(+c.km)) continue;   // corridas do Marco: kcal do relógio/Strava, ou ≈ 1 kcal por kg por km
     const kc = +c.kcal || Math.round(pesoDe("marco").kg * +c.km); dias[c.data] = dias[c.data] || {}; dias[c.data].marco = (dias[c.data].marco || 0) + kc; dias[c.data].corre = true; }
-  for (const x of feed) { const d = x.s ? x.s.data : x.b ? x.b.data : (x.h.data || String(x.h.inicio || "").slice(0, 10)); if (x.b) { dias[d] = dias[d] || {}; dias[d].bike = true; } const k = kcalDe(x); for (const [q, v] of Object.entries(k)) { dias[d] = dias[d] || {}; dias[d][q] = (dias[d][q] || 0) + v.kcal; } }
+  for (const x of feed) { if (x.c) continue; const d = x.s ? x.s.data : x.b ? x.b.data : (x.h.data || String(x.h.inicio || "").slice(0, 10)); if (x.b) { dias[d] = dias[d] || {}; dias[d].bike = true; } const k = kcalDe(x); for (const [q, v] of Object.entries(k)) { dias[d] = dias[d] || {}; dias[d][q] = (dias[d][q] || 0) + v.kcal; } }
   const ds = Object.keys(dias).sort().reverse().slice(0, 7); if (!ds.length) return "";
   const P = ["marco", "moema", "alice"], semPeso = P.filter(q => !pesoDe(q).real);
   return `<div class="card stack kcal-card"><div class="row between"><b>🔥 Gasto estimado por dia</b><small class="muted">kcal</small></div>
@@ -3831,8 +3830,15 @@ function bikeSalvar() {
 }
 function histDelBox(hid, col) {   // confirmação ao segurar 5 s no item do histórico
   if (S.confirm !== "delitem-" + hid) return "";
-  const tipo = hid.startsWith("domingo:") ? "este Sorteio de domingo" : hid.startsWith("bike:") ? "esta pedalada" : "este treino";
+  const tipo = hid.startsWith("domingo:") ? "este Sorteio de domingo" : hid.startsWith("corrida:") ? "esta corrida" : hid.startsWith("bike:") ? "esta pedalada" : "este treino";
   return `<div class="confirm" style="margin:0 12px 12px"><span>Excluir ${tipo} do histórico?</span><button class="btn small danger solid" data-delitem-yes="${hid}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`;
+}
+function histCorrida(c) {   // corrida do Marco (Strava/Samsung Health ou manual), em cartão separado como a bike
+  const d = parseYmd(c.data), hid = "corrida:" + c.id, kc = +c.kcal || Math.round(pesoDe("marco").kg * +c.km), real = !!+c.kcal;
+  return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="false">
+    <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
+    <span class="hist-t"><b>Corrida · ${esc(NOME_Q("marco"))}</b><br><small class="muted num">${fmtKm(+c.km)} km${c.seg ? ` · ${fmtDur(c.seg)} · ${fmtPace(c.seg, +c.km)}` : ""}<br>🔥 ${esc(NOME_Q("marco"))} ${real ? "" : "≈"}${kc} kcal</small></span>
+    <span class="hist-quem" title="Corrida">${S.perfisCfg?.corrida?.foto ? avatar("corrida") : `<span class="pav cor-av mini-av" aria-hidden="true">🏃</span>`}</span></button>${histDelBox(hid, "")}</div>`;
 }
 function histBike(b) {
   const d = parseYmd(b.data), hid = "bike:" + b.id, open = S.openHist === hid, k = kcalDe({ b });
@@ -3862,7 +3868,7 @@ function histDomingo(h) {   // um Sorteio Fit de domingo
   const jog = sfOrdem({ jog: [...(h.jog || [])] }).jog, nEx = jog.reduce((a, j) => a + SF_CATS.filter(c => h.fichas?.[j.id]?.[c.k]?.ex != null).length, 0);
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
-    <span class="hist-t"><b>Sorteio Fit de domingo</b><br><small class="muted">${jog.map(j => esc(j.nome)).join(", ")} · ${nEx} exercícios<br>🔥 ${kcalTxt(kcalDe({ h }), h.data || String(h.inicio || "").slice(0, 10))} kcal</small></span>
+    <span class="hist-t"><b>Sorteio Fit de domingo</b><br><small class="muted">${jog.map(j => esc(j.nome)).join(", ")} · ${nEx} exercícios<br>🔥 ${kcalTxt(kcalDe({ h }))} kcal</small></span>
     <span class="hist-quem" title="Treino de domingo">${avatar("domingo")}</span></button>${histDelBox(hid, "")}
     ${open ? `<div class="hist-detail">${jog.map(j => `<div class="hist-sf"><b style="color:${esc(j.cor || "inherit")}">${esc(j.nome)}</b>${SF_CATS.map(c => { const v = h.fichas?.[j.id]?.[c.k]; if (!v || v.ex == null) return "";
       return `<div class="exl"><span>${esc(sfEx(c.k, v.ex)[0])} <small class="muted">${esc(c.nome)}</small></span><span class="num">${v.carga ? esc(String(v.carga).toLowerCase()) : ""}${v.reps ? ` · ${/s$/.test(v.reps) ? v.reps.replace("s", " s") : v.reps + " reps"}` : ""}</span></div>`; }).join("")}</div>`).join("")}</div>` : ""}</div>`;
@@ -3871,7 +3877,8 @@ function renderHistorico() {
   const done = S.sessoes.filter(s => s.concluida), outro = S.perfil === "alice" ? "casal" : "alice";
   const feed = [...done.map(s => ({ dono: S.perfil, s, t: s.inicio || s.data })), ...(S.histOutro || []).map(s => ({ dono: outro, s, t: s.inicio || s.data })),
     ...(S.sfHist || []).map(h => ({ dono: "domingo", h, t: h.inicio || h.data })),
-    ...(S.bike || []).map(b => ({ dono: b.pessoa === "alice" ? "alice" : "casal", b, t: b.data + "T23:59" }))].sort((a, b) => String(b.t || "").localeCompare(String(a.t || "")));
+    ...(S.bike || []).map(b => ({ dono: b.pessoa === "alice" ? "alice" : "casal", b, t: b.data + "T23:59" })),
+    ...(S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data && +c.km).map(c => ({ dono: "casal", c, t: c.inicio || c.data + "T12:00" }))].sort((a, b) => String(b.t || "").localeCompare(String(a.t || "")));
   const F = S.histFiltro || "todos", lista = F === "todos" ? feed : feed.filter(x => x.dono === F);
   const cnt = {}; for (const s of done) for (const e of s.exercicios || []) if (e.nome && (e.series || []).some(x => x.feito)) cnt[e.nome.trim()] = (cnt[e.nome.trim()] || 0) + 1;
   const names = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, "pt-BR"));
@@ -3879,7 +3886,7 @@ function renderHistorico() {
   const pts = done.slice().reverse().map(s => { const e = (s.exercicios || []).find(x => key(x.nome) === key(S.evoEx)); const f = e && (e.series || []).filter(x => x.feito);
     return f && f.length ? { d: s.data, c: Math.max(...f.map(x => num(x.carga))), c2: Math.max(...f.map(x => num(x.carga2))) } : null; }).filter(Boolean).slice(-12);
   const now = new Date(); const weekStart = new Date(now); weekStart.setDate(now.getDate() - 6);
-  const dataDe = x => x.s ? x.s.data : x.b ? x.b.data : (x.h.data || String(x.h.inicio || "").slice(0, 10));
+  const dataDe = x => x.s ? x.s.data : x.b ? x.b.data : x.c ? x.c.data : (x.h.data || String(x.h.inicio || "").slice(0, 10));
   const semana = lista.filter(x => parseYmd(dataDe(x)) >= parseYmd(ymd(weekStart))).length;
   const chips = [["todos", "Todos"], ["casal", `${S.casal?.p1 || "Marco"} & ${S.casal?.p2 || "Moema"}`], ["alice", "Alice"], ["domingo", "Domingo"]];
   app.innerHTML = bannerHtml() + `
@@ -3890,7 +3897,7 @@ function renderHistorico() {
     <div class="stat"><b>${semana}</b><small>nos últimos 7 dias</small></div>
     <div class="stat"><b>${lista[0] ? relDay(dataDe(lista[0])) : "—"}</b><small>último treino</small></div></div></div>
   ${histKcalCard(feed)}
-  ${lista.length ? `<div class="hist">${lista.slice(0, S.histMais || 60).map(x => x.h ? histDomingo(x.h) : x.b ? histBike(x.b) : histSessao(x.s, x.dono)).join("")}</div>
+  ${lista.length ? `<div class="hist">${lista.slice(0, S.histMais || 60).map(x => x.h ? histDomingo(x.h) : x.b ? histBike(x.b) : x.c ? histCorrida(x.c) : histSessao(x.s, x.dono)).join("")}</div>
     ${lista.length > (S.histMais || 60) ? `<button class="btn" data-act="hist-mais" style="align-self:center">Ver mais</button>` : ""}`
     : loaded() ? `<div class="card empty"><b>Nenhum treino aqui ainda</b>Quando um treino for concluído, ele aparece aqui com cargas e repetições.</div>` : `<div class="empty"><b>Carregando…</b></div>`}`;
 }
@@ -4035,6 +4042,7 @@ app.addEventListener("click", appClick = e => {
   if (d.delhist) { S.confirm = "del-" + d.delhist; return renderHistorico(); }
   if (d.delitemYes) { const hid = d.delitemYes, id = hid.slice(hid.indexOf(":") + 1); S.confirm = null;
     if (hid.startsWith("domingo:")) { S.sfHist = (S.sfHist || []).filter(h => h.id !== id); remove("domingo_hist", id); toast("Sorteio de domingo excluído"); }
+    else if (hid.startsWith("corrida:")) { S.corridas = (S.corridas || []).filter(c => c.id !== id); remove("corridas", id); toast("Corrida excluída"); }
     else if (hid.startsWith("bike:")) { S.bike = (S.bike || []).filter(b => b.id !== id); remove("bike", id); toast("Pedalada excluída"); }
     else { const dono = hid.split(":")[0]; if (dono === S.perfil) S.sessoes = S.sessoes.filter(x => x.id !== id); else S.histOutro = (S.histOutro || []).filter(x => x.id !== id); remove(d.col || C("sessoes"), id); toast("Treino excluído"); }
     return renderHistorico(); }
