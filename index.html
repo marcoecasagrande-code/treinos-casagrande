@@ -2062,12 +2062,12 @@ function sfBoard(G, treino) {
     <tbody>${SF_CATS.map(c => `<tr><th class="sf-cat" style="--cc:${c.cor}"><span>${esc(c.nome)}</span></th>${G.jog.map(j => cell(j, c)).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function renderDomingo() {
-  try { return renderDomingo0(); } catch (e) { console.error(e); app.innerHTML = `<div class="card empty"><b>Não consegui abrir o sorteio.</b>Toque em recomeçar para começar um jogo novo.<br><br><button class="btn primary" data-act="sf-reset">Recomeçar</button></div>`; }
+  try { return renderDomingo0(); } catch (e) { console.error(e); app.innerHTML = `<button class="voltar" data-voltar aria-label="Voltar para a tela anterior" title="Voltar" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="card empty"><b>Não consegui abrir o sorteio.</b>Toque em recomeçar para começar um jogo novo.<br><br><button class="btn primary" data-act="sf-reset">Recomeçar</button></div>`; }
 }
 function renderDomingo0() {
   let G = S.sf; if (G && G.fase && G.fase !== "setup" && (!Array.isArray(G.jog) || !G.fichas)) G = S.sf = { fase: "setup" };
   sfOrdem(G);
-  const head = `<div class="sf-hero"><div><div class="eyebrow">Domingo em família</div><h2>Sorteio Fit</h2><p class="muted" style="margin:0">Cada um monta a ficha no sorteio: 1 exercício de cada categoria, carga e repetições. No fim, uma carta coringa.</p></div>
+  const head = `<div class="sf-hero"><div><button class="voltar" data-voltar aria-label="Voltar para a tela anterior" title="Voltar" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="eyebrow">Domingo em família</div><h2>Sorteio Fit</h2><p class="muted" style="margin:0">Cada um monta a ficha no sorteio: 1 exercício de cada categoria, carga e repetições. No fim, uma carta coringa.</p></div>
     <div class="sf-dice" aria-hidden="true"><span>${DADO}</span></div></div>`;
   if (!S.sfLoaded && S.db) { app.innerHTML = head + `<div class="card empty"><b>Carregando…</b></div>`; return; }
   if (!G || G.fase === "setup") {
@@ -2602,6 +2602,7 @@ function voltar() {   // seta ← do cabeçalho: fecha a tela aberta por cima; s
   showPerfil();
 }
 $("#voltar-btn").addEventListener("click", voltar);
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-voltar]")) voltar(); });
 document.querySelector("nav.tabs").addEventListener("click", e => { const a = e.target.closest("a[data-tab]"); if (!a) return; e.preventDefault(); S.navClick = true; S.viewTrava = null; irPara(a.dataset.tab); });
 
 /* ---------- render ---------- */
