@@ -964,7 +964,7 @@ body.tv-on #rest{display:none!important}
 /* Tabata: sem pulsar; na TV (celular deitado) cronômetro pequeno e a lista inteira na mesma tela */
 .tb.work{animation:none!important}
 @media (orientation:landscape) and (min-width:640px){
-  .tb-wrap{grid-template-columns:minmax(200px,26%) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;gap:10px 14px}
+  .tb-wrap{grid-template-columns:minmax(200px,26%) minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr;align-items:start;gap:10px 14px}
   .tb-side{display:contents}
   .tb{grid-column:1;grid-row:1;min-height:0!important;padding:10px 12px;gap:4px}
   .tb-mid{grid-template-columns:1fr;flex:none}
@@ -975,7 +975,7 @@ body.tv-on #rest{display:none!important}
   .tb-meta{font-size:clamp(12px,2.4vh,16px)}
   .tb .tb-next,.tb-grupo,.tb-top{font-size:clamp(11px,2vh,14px)}
   .tb-ctrl{grid-column:1;grid-row:2}
-  .tb-side>label.f,.tb-side>.stack,.tb-side>.confirm,.tb-side>.btn{grid-column:1}
+  .tb-side>label.f,.tb-side>.stack,.tb-side>.confirm,.tb-side>.btn,.tb-side>.tb-voz,.tb-side>.tb-dica{grid-column:1}
   .tb-side>label.f textarea{min-height:44px;height:7vh}
   .blocks{grid-column:2;grid-row:1/span 8;align-self:stretch;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;height:calc(100vh - 100px);max-height:calc(100vh - 100px)}
   .blk{padding:4px 10px;grid-template-columns:clamp(28px,7vh,52px) minmax(0,1fr) auto;min-height:0;overflow:hidden}
