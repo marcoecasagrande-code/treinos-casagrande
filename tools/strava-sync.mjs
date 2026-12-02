@@ -22,7 +22,7 @@ st.refresh = tk.refresh_token;
 await ref.set({ ...st, atualizado: new Date().toISOString() });
 
 const inicioAno = Math.floor(new Date("2026-01-01T00:00:00Z").getTime() / 1000);
-const backfill = !st.mapaV1 || !st.splitsV1;   // 1ª vez com mapas/parciais: relê o ano para completar as corridas já importadas
+const backfill = !st.mapaV1 || !st.splitsV1 || !st.kcalV1;   // 1ª vez com mapas/parciais: relê o ano para completar as corridas já importadas
 const depois = backfill ? inicioAno : (st.ultimo || inicioAno);
 const atividades = [];
 for (let pg = 1; pg < 20; pg++) {
@@ -41,11 +41,12 @@ async function splitsDe(aid) {
   const j = await r.json();
   const splits = (j.splits_metric || []).filter(x => x.distance > 50).map(x => ({ m: Math.round(x.distance), s: x.moving_time || x.elapsed_time,
     fc: x.average_heartrate ? Math.round(x.average_heartrate) : 0, el: Math.round(x.elevation_difference || 0) }));
-  return { splits, subida: Math.round(j.total_elevation_gain || 0), fcmax: j.max_heartrate ? Math.round(j.max_heartrate) : 0 };
+  return { splits, subida: Math.round(j.total_elevation_gain || 0), fcmax: j.max_heartrate ? Math.round(j.max_heartrate) : 0, kcal: j.calories ? Math.round(j.calories) : "" };
 }
 async function completar(docId, alvo, aid) {
-  if (alvo.splits) return;
+  if (alvo.splits && (+alvo.kcal || alvo.semKcal)) return;   // gasto calórico só vem no detalhe da atividade (Samsung Health → Strava)
   const d = await splitsDe(aid); if (!d) return;
+  if (+alvo.kcal) delete d.kcal; else if (!d.kcal) { delete d.kcal; d.semKcal = true; }
   await db.collection("corridas").doc(docId).set(d, { merge: true }); Object.assign(alvo, d); parciais++;
 }
 let novas = 0, mapas = 0, ultimo = st.ultimo || depois;
@@ -64,5 +65,5 @@ for (const a of atividades) {
   await completar(id, novo, a.id);
   console.log(`+ ${data} ${km} km`);
 }
-await ref.set({ ...st, ultimo: faltou && backfill ? st.ultimo || 0 : ultimo, mapaV1: true, splitsV1: st.splitsV1 || !faltou, atualizado: new Date().toISOString() });
+await ref.set({ ...st, ultimo: faltou && backfill ? st.ultimo || 0 : ultimo, mapaV1: true, splitsV1: st.splitsV1 || !faltou, kcalV1: st.kcalV1 || !faltou, atualizado: new Date().toISOString() });
 console.log(`Pronto: ${novas} corrida(s) nova(s), ${mapas} mapa(s) e ${parciais} parcial(is) por km adicionados${faltou ? " (falta completar algumas na próxima rodada)" : ""}, de ${atividades.length} atividade(s).`);
