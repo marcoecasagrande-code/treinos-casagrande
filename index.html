@@ -3784,7 +3784,9 @@ function kcalDe(x) {   // { quem: kcal } de um item do histórico
   return out;
 }
 const NOME_Q = q => q === "alice" ? "Alice" : q === "marco" ? (S.casal?.p1 || "Marco") : (S.casal?.p2 || "Moema");
-const kcalTxt = k => Object.entries(k).map(([q, v]) => `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal}`).join(" · ");
+const corridaKcalDia = d => (S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data === d && +c.km).reduce((a, c) => a + (+c.kcal || Math.round(pesoDe("marco").kg * +c.km)), 0);
+const kcalTxt = (k, dia) => Object.entries(k).map(([q, v]) => { const cr = q === "marco" && dia ? corridaKcalDia(dia) : 0;   // soma a corrida do Marco no mesmo dia
+  return cr ? `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal} + 🏃 ${cr} = <b>${v.kcal + cr}</b>` : `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal}`; }).join(" · ");
 function histKcalCard(feed) {   // gasto por dia e por pessoa (últimos 7 dias de treino)
   const dias = {};
   for (const c of S.corridas || []) { if ((c.pessoa || "marco") !== "marco" || !c.data || !(+c.km)) continue;   // corridas do Marco: kcal do relógio/Strava, ou ≈ 1 kcal por kg por km
@@ -3847,7 +3849,7 @@ function histSessao(s, dono) {   // um treino (musculação ou Tabata) de qualqu
   const dur = s.fim ? Math.round((new Date(s.fim) - new Date(s.inicio)) / 60000) : null, hid = dono + ":" + s.id, open = S.openHist === hid;
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
-    <span class="hist-t"><b>${esc(s.fichaNome)}</b><br><small class="muted num">${s.tipo === "tabata" ? `Tabata · ${Math.max(0, ...(s.exercicios || []).map(e => e.rounds || 0))}/${s.rounds} sequências` : `${n} ${n === 1 ? "série" : "séries"}${v ? ` · ${N.p1} ${kg(v)} kg` : ""}${v2 ? ` · ${N.p2} ${kg(v2)} kg` : ""}`}${dur != null ? ` · ${dur} min` : ""}${(k => Object.keys(k).length ? `<br>🔥 ${kcalTxt(k)} kcal` : "")(kcalDe({ s, dono }))}</small></span>
+    <span class="hist-t"><b>${esc(s.fichaNome)}</b><br><small class="muted num">${s.tipo === "tabata" ? `Tabata · ${Math.max(0, ...(s.exercicios || []).map(e => e.rounds || 0))}/${s.rounds} sequências` : `${n} ${n === 1 ? "série" : "séries"}${v ? ` · ${N.p1} ${kg(v)} kg` : ""}${v2 ? ` · ${N.p2} ${kg(v2)} kg` : ""}`}${dur != null ? ` · ${dur} min` : ""}${(k => Object.keys(k).length ? `<br>🔥 ${kcalTxt(k, s.data)} kcal` : "")(kcalDe({ s, dono }))}</small></span>
     <span class="hist-quem" title="${dono === "alice" ? "Alice" : `${N.p1} e ${N.p2}`}">${avatar(dono)}</span></button>${histDelBox(hid, col)}
     ${open ? `<div class="hist-detail">${s.tipo === "tabata" || dono === "alice" ? "" : `<div class="muted" style="font-size:12px">Carga ${N.p1}/${N.p2} × repetições</div>`}${(s.exercicios || []).map((e, ei) => { if (S.confirm === "delex-" + hid + "|" + ei) return `<div class="confirm"><span>Excluir <b>${esc(e.nome)}</b> deste treino?</span><button class="btn small danger solid" data-delex-yes="${hid}|${ei}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`; if (s.tipo === "tabata") return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${e.rounds || 0}/${s.rounds} sequências</span></div>`; const f = (e.series || []).filter(x => x.feito);
       return `<div class="exl" data-hexl="${hid}|${ei}"><span>${esc(e.nome)}</span><span class="num">${f.length ? f.map(x => `${kg(num(x.carga))}${x.b && ehBarra(e) ? "+" + x.b + "b" : ""}${x.carga2 !== undefined && x.carga2 !== "" ? "/" + kg(num(x.carga2)) + (x.b2 && ehBarra(e) ? "+" + x.b2 + "b" : "") : ""}${ehBarra(e) ? " BARRAS" : ""}×${esc(x.reps)}`).join(" · ") : "não feito"}</span></div>`; }).join("")}
@@ -3860,7 +3862,7 @@ function histDomingo(h) {   // um Sorteio Fit de domingo
   const jog = sfOrdem({ jog: [...(h.jog || [])] }).jog, nEx = jog.reduce((a, j) => a + SF_CATS.filter(c => h.fichas?.[j.id]?.[c.k]?.ex != null).length, 0);
   return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="${open}">
     <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
-    <span class="hist-t"><b>Sorteio Fit de domingo</b><br><small class="muted">${jog.map(j => esc(j.nome)).join(", ")} · ${nEx} exercícios<br>🔥 ${kcalTxt(kcalDe({ h }))} kcal</small></span>
+    <span class="hist-t"><b>Sorteio Fit de domingo</b><br><small class="muted">${jog.map(j => esc(j.nome)).join(", ")} · ${nEx} exercícios<br>🔥 ${kcalTxt(kcalDe({ h }), h.data || String(h.inicio || "").slice(0, 10))} kcal</small></span>
     <span class="hist-quem" title="Treino de domingo">${avatar("domingo")}</span></button>${histDelBox(hid, "")}
     ${open ? `<div class="hist-detail">${jog.map(j => `<div class="hist-sf"><b style="color:${esc(j.cor || "inherit")}">${esc(j.nome)}</b>${SF_CATS.map(c => { const v = h.fichas?.[j.id]?.[c.k]; if (!v || v.ex == null) return "";
       return `<div class="exl"><span>${esc(sfEx(c.k, v.ex)[0])} <small class="muted">${esc(c.nome)}</small></span><span class="num">${v.carga ? esc(String(v.carga).toLowerCase()) : ""}${v.reps ? ` · ${/s$/.test(v.reps) ? v.reps.replace("s", " s") : v.reps + " reps"}` : ""}</span></div>`; }).join("")}</div>`).join("")}</div>` : ""}</div>`;
