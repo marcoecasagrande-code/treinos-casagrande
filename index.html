@@ -3007,8 +3007,10 @@ function startSession(fid, mode) {
 /* ---------- descanso ---------- */
 let restT = null, restEnd = 0, restTotal = 0, restFalado = null;
 let restEx = null, restBip = null;
+const relogios = new Map(); let relT = null;   // um relógio por exercício (casal: cada um pode descansar num exercício diferente)
 function startRest(sec, exId = null) {
   restEx = exId; restBip = null;
+  if (exId) { relogios.set(exId, { end: Date.now() + sec * 1000, total: sec, bip: null }); if (!relT) relT = setInterval(tickRelogios, 250); tickRelogios(); }
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch {}
   restFalado = null; try { if (S.perfil === "alice" && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch {}
   restTotal = sec; restEnd = Date.now() + sec * 1000; clearInterval(restT); tickRest(); restT = setInterval(tickRest, 250);
@@ -3018,9 +3020,6 @@ function tickRest() {
   if (S.perfil === "alice" && restEnd) {   // Alice: últimos 5 segundos narrados e "GO!"
     if (left >= 1 && left <= 3 && restFalado !== left) { restFalado = left; falar(fala("n")[left], { rate: 1.3, pitch: 1.2 }); }
   }
-  if (restEnd && left >= 1 && left <= 3 && restBip !== left) { restBip = left; beep(880, 120, .32); }
-  if (restEnd && left <= 0 && restBip !== 0) { restBip = 0; beep(1175, 450, .36); }
-  relogioDescanso(left);
   if (left <= 0) { clearInterval(restT); el.hidden = true; document.body.classList.remove("resting"); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {} toast("Descanso terminado. Próxima série!"); return; }
   el.hidden = false; document.body.classList.add("resting");
   const C0 = 125.66, fr = Math.max(0, Math.min(1, left / restTotal));
@@ -3060,15 +3059,20 @@ function relogioSvg(fr, left) {
     <line x1="50" y1="50" x2="${hx.toFixed(2)}" y2="${hy.toFixed(2)}" class="rc-hand"/><circle cx="50" cy="50" r="4" class="rc-dot"/>
     <text x="50" y="74" class="rc-n">${left}</text></svg>`;
 }
-function relogioDescanso(left) {
-  const ativo = restEnd && left > 0 && restEx;
-  document.querySelectorAll(".rclock").forEach(c => { if (!ativo || c.parentElement.dataset.rex !== restEx) c.remove(); });
-  if (!ativo) return;
-  const fr = Math.max(0, Math.min(1, 1 - (restEnd - Date.now()) / (restTotal * 1000)));
-  document.querySelectorAll(`.anim-btn[data-rex="${CSS.escape(restEx)}"]`).forEach(b => {
-    let c = b.querySelector(":scope > .rclock"); if (!c) { c = document.createElement("span"); c.className = "rclock"; b.appendChild(c); }
-    c.classList.toggle("fim", left <= 3); c.innerHTML = relogioSvg(fr, left);
-  });
+function tickRelogios() {
+  const agora = Date.now();
+  for (const [id, r] of relogios) {
+    const left = Math.max(0, Math.ceil((r.end - agora) / 1000));
+    if (left >= 1 && left <= 3 && r.bip !== left) { r.bip = left; beep(880, 120, .32); }
+    if (left <= 0) { if (r.bip !== 0) beep(1175, 450, .36); relogios.delete(id); continue; }
+    const fr = Math.max(0, Math.min(1, 1 - (r.end - agora) / (r.total * 1000)));
+    document.querySelectorAll(`.anim-btn[data-rex="${CSS.escape(id)}"]`).forEach(b => {
+      let c = b.querySelector(":scope > .rclock"); if (!c) { c = document.createElement("span"); c.className = "rclock"; b.appendChild(c); }
+      c.classList.toggle("fim", left <= 3); c.innerHTML = relogioSvg(fr, left);
+    });
+  }
+  document.querySelectorAll(".rclock").forEach(c => { if (!relogios.has(c.parentElement?.dataset.rex)) c.remove(); });
+  if (!relogios.size) { clearInterval(relT); relT = null; }
 }
 /* 🔊 da barra de descanso (Alice: fala só 3, 2, 1): toque liga/desliga a voz; segurar abre a escolha de voz e idioma */
 let vozHold = null, vozHoldFired = false;
@@ -3097,7 +3101,8 @@ $("#rest").addEventListener("click", e => {
   if (b.dataset.rest === "voz") { if (vozHoldFired) { vozHoldFired = false; return; }
     const off = vozEscolhida() === "off"; try { if (off) localStorage.removeItem("tbVoz"); else localStorage.setItem("tbVoz", "off"); } catch {}
     toast(off ? "🔊 Voz ligada" : "🔇 Voz desligada"); if (off) falar("GO!", { rate: 1.2, pitch: 1.4 }); return tickRest(); }
-  if (b.dataset.rest === "skip") { restFalado = 0; restEnd = 0; tickRest(); } else { restEnd += 15000; restTotal += 15; tickRest(); }
+  const rr = restEx && relogios.get(restEx);
+  if (b.dataset.rest === "skip") { restFalado = 0; restEnd = 0; if (rr) relogios.delete(restEx); tickRest(); tickRelogios(); } else { restEnd += 15000; restTotal += 15; if (rr) { rr.end += 15000; rr.total += 15; } tickRest(); }
 });
 let lock = null;
 async function wake(on) { try { if (on && !lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); if (!on && lock) { await lock.release(); lock = null; } } catch {} }
