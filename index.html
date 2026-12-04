@@ -892,6 +892,25 @@ body.tv-on #rest{display:none!important}
 .exl[data-hexl]{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .exl[data-hexl]::after{content:"";position:absolute;left:0;bottom:-2px;height:3px;width:0;background:var(--danger,#e5484d);border-radius:2px}
 .exl[data-hexl].holding::after{width:100%;transition:width 5s linear}
+/* casal: uma marcação por pessoa */
+.set:not(.solo),.set-labels:not(.solo){grid-template-columns:18px 1fr 1fr 46px 76px}
+.cks{display:flex;gap:4px}
+.cks .check{width:36px;height:44px;border-radius:9px}
+.cks .check.p1{border-color:color-mix(in srgb,#ffc93c 55%,var(--line))}
+.cks .check.p2{border-color:color-mix(in srgb,var(--p2) 55%,var(--line))}
+.cks .check.p1.on{background:#ffc93c;border-color:#ffc93c}.cks .check.p1.on svg{stroke:#241a00}
+.cks .check.p2.on{background:var(--p2);border-color:var(--p2)}.cks .check.p2.on svg{stroke:#fff}
+.set.done .cks .check{background:var(--done);border-color:var(--done)}.set.done .cks .check svg{stroke:#fff}
+#tvp .tvs.dupla{display:grid}
+#tvp .tvs-in{display:contents;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#tvp .tvs.dupla{grid-template-columns:1em minmax(0,1fr) minmax(0,1fr) 3.4em auto}
+#tvp .tvs.dupla .cks{display:flex;gap:.25em;height:100%;max-height:2.3em}
+#tvp .tvs.dupla .ck{width:clamp(14px,1.7em,36px);height:100%;aspect-ratio:auto;border-radius:8px;cursor:pointer;padding:0}
+#tvp .tvs.dupla .ck.p1{border-color:color-mix(in srgb,#ffc93c 55%,var(--line))}
+#tvp .tvs.dupla .ck.p2{border-color:color-mix(in srgb,var(--tv-p2,#ff6fae) 55%,var(--line))}
+#tvp .tvs.dupla .ck.p1.on{background:#ffc93c;border-color:#ffc93c}#tvp .tvs.dupla .ck.p1.on svg{stroke:#241a00}
+#tvp .tvs.dupla .ck.p2.on{background:var(--tv-p2,#ff6fae);border-color:var(--tv-p2,#ff6fae)}#tvp .tvs.dupla .ck.p2.on svg{stroke:#fff}
+#tvp .tvs.dupla.done .ck{background:var(--done);border-color:var(--done)}#tvp .tvs.dupla.done .ck svg{stroke:#fff}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -1826,7 +1845,10 @@ const cargaTxt = (ex, c, bb) => { const extra = bb && ehBarra(ex) ? `${bb}b` : "
 const semCarga = o => String(o || "").replace(/(^|\s)Carga:[^.]*(\.|$)\s*/gi, " ").trim();   // a carga fica nos campos; a observação é só dica de execução
 const repsFonte = r => { const n = String(r ?? "").replace(/\s*\+\s*/g, "+").length; return n >= 7 ? "font-size:12.5px;letter-spacing:-.03em" : n >= 5 ? "font-size:14.5px;letter-spacing:-.02em" : ""; };   // "4E+4D" cabe inteiro na caixa de reps
 const uCampo = (ex, v) => solo() ? uTxt(ex, v) : ehBarra(ex) ? "b" : "kg";   // no casal (2 colunas) "barras" vira "b" para caber
-function volume(s) { let v = 0, v2 = 0, n = 0; for (const e of s.exercicios || []) for (const x of e.series || []) if (x.feito) { n++; if (ehBarra(e)) continue; v += num(x.carga) * num(x.reps); v2 += num(x.carga2) * num(x.reps); } return { v, v2, n }; }
+function volume(s) { let v = 0, v2 = 0, n = 0; for (const e of s.exercicios || []) for (const x of e.series || []) { const a = fz(x, 1), b = fz(x, 2); if (!a && !b) continue; n++; if (ehBarra(e)) continue; if (a) v += num(x.carga) * num(x.reps); if (b) v2 += num(x.carga2) * num(x.reps); } return { v, v2, n }; }
+// casal: cada pessoa marca a sua série (f1 = p1/Marco, f2 = p2/Moema); "feito" = os dois fizeram. Treinos antigos sem f1/f2 usam o "feito".
+const fz = (x, w) => (x["f" + w] ?? !!x.feito);
+function marcarSerie(x, w) { if (!w) { x.feito = !x.feito; return x.feito; } const k = "f" + w, a = !fz(x, w); x.f1 = fz(x, 1); x.f2 = fz(x, 2); x[k] = a; x.feito = x.f1 && x.f2; return a; }
 function totals(s) { let t = 0, d = 0; for (const e of s.exercicios || []) for (const x of e.series || []) { t++; if (x.feito) d++; } return { t, d }; }
 
 const SF_CATS = [{"k": "abd", "nome": "Abdominais", "cor": "#e0552f"}, {"k": "flex", "nome": "Flexões", "cor": "#c7891c"}, {"k": "costas", "nome": "Costas", "cor": "#7b5bd6"}, {"k": "peito", "nome": "Peito", "cor": "#d6457c"}, {"k": "pernas", "nome": "Pernas", "cor": "#1f9a6b"}, {"k": "glut", "nome": "Glúteos", "cor": "#e8892f"}, {"k": "bic", "nome": "Bíceps", "cor": "#2f7fe0"}, {"k": "tri", "nome": "Tríceps", "cor": "#3f9e3a"}, {"k": "ombro", "nome": "Ombros", "cor": "#5d6470"}, {"k": "barra", "nome": "Barra fixa", "cor": "#1f1f24"}];
@@ -2819,7 +2841,8 @@ function setRow(ex, i, x) {
     <div class="field ${lk ? "locked" : ""}"><button ${lk ? "disabled" : ""} data-step="-${st}" data-k="carga" aria-label="Diminuir carga de ${nm("p1")}">−</button><input ${lk ? "readonly tabindex=\"-1\"" : ""} inputmode="numeric" data-k="carga" style="${wCh(x.carga)}" placeholder="0" value="${esc(x.carga)}" aria-label="Carga de ${nm("p1")}, série ${i + 1}, em ${uTxt(ex, 2)}"><span class="u" data-u="carga">${x.carga === "" || x.carga == null ? "" : uCampo(ex, x.carga)}</span>${bBt("b")}<button ${lk ? "disabled" : ""} data-step="${st}" data-k="carga" aria-label="Aumentar carga de ${nm("p1")}">+</button></div>
     ${solo() ? "" : `<div class="field p2 ${lk ? "locked" : ""}"><button ${lk ? "disabled" : ""} data-step="-${st}" data-k="carga2" aria-label="Diminuir carga de ${nm("p2")}">−</button><input ${lk ? "readonly tabindex=\"-1\"" : ""} inputmode="numeric" data-k="carga2" style="${wCh(x.carga2)}" placeholder="0" value="${esc(x.carga2 ?? "")}" aria-label="Carga de ${nm("p2")}, série ${i + 1}, em ${uTxt(ex, 2)}"><span class="u" data-u="carga2">${x.carga2 === "" || x.carga2 == null ? "" : uCampo(ex, x.carga2)}</span>${bBt("b2")}<button ${lk ? "disabled" : ""} data-step="${st}" data-k="carga2" aria-label="Aumentar carga de ${nm("p2")}">+</button></div>`}
     <div class="field reps ${lk ? "locked" : ""}"><input ${lk ? "readonly tabindex=\"-1\"" : ""} inputmode="${/^\d*$/.test(String(x.reps ?? "")) ? "numeric" : "text"}" data-k="reps" value="${esc(String(x.reps ?? "").replace(/\s*\+\s*/g, "+"))}" style="${repsFonte(x.reps)}" aria-label="Repetições série ${i + 1}${/E/i.test(x.reps || "") ? " (E = perna/braço esquerdo, D = direito)" : ""}"></div>
-    <button class="check" data-toggle aria-label="Marcar série ${i + 1} como feita" aria-pressed="${!!x.feito}"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></button>
+    ${solo() ? `<button class="check" data-toggle aria-label="Marcar série ${i + 1} como feita" aria-pressed="${!!x.feito}"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></button>`
+      : `<div class="cks"><button class="check p1 ${fz(x, 1) ? "on" : ""}" data-toggle="1" aria-label="${esc(nm("p1"))} fez a série ${i + 1}" aria-pressed="${fz(x, 1)}"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></button><button class="check p2 ${fz(x, 2) ? "on" : ""}" data-toggle="2" aria-label="${esc(nm("p2"))} fez a série ${i + 1}" aria-pressed="${fz(x, 2)}"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></button></div>`}
   </div>`;
 }
 
@@ -2940,8 +2963,9 @@ function renderTv() {
       return `<section class="tvx ${all ? "complete" : ""} ${k === cur ? "cur" : ""}">
         <div class="tvx-h"><button class="anim-btn" data-rex="${ex.id}" data-demo="${ak}" data-mus="${esc(ex.mus || "")}" data-nome="${esc(ex.nome)}" aria-label="Ver execução de ${esc(ex.nome)}">${ANIM.svg(ak)}</button>
           <div style="min-width:0"><b>${esc(ex.nome)}</b><small>${ex.series.length} × ${esc(ex.repsAlvo || "")} · ${esc(ex.descanso || 60)} s</small></div></div>
-        <div class="tvx-s">${ex.series.map((x, i) => `<button class="tvs ${x.feito ? "done" : ""} ${solo() ? "solo" : ""}" data-tvset="${ex.id}|${i}" aria-pressed="${!!x.feito}" aria-label="Série ${i + 1} de ${esc(ex.nome)}">
-          <span class="n">${i + 1}</span><span class="tvf p1"><i>−</i><em>${v(x.carga)}${uTv(ex, x.carga, x.b)}</em><i>+</i></span>${solo() ? "" : `<span class="tvf p2"><i>−</i><em>${v(x.carga2)}${uTv(ex, x.carga2, x.b2)}</em><i>+</i></span>`}<span class="r">${v(x.reps)}</span><span class="ck">${ck}</span></button>`).join("")}</div>
+        <div class="tvx-s">${ex.series.map((x, i) => `${solo() ? `<button class="tvs ${x.feito ? "done" : ""} ${solo() ? "solo" : ""}" data-tvset="${ex.id}|${i}" aria-pressed="${!!x.feito}" aria-label="Série ${i + 1} de ${esc(ex.nome)}">
+          <span class="n">${i + 1}</span><span class="tvf p1"><i>−</i><em>${v(x.carga)}${uTv(ex, x.carga, x.b)}</em><i>+</i></span>${solo() ? "" : `<span class="tvf p2"><i>−</i><em>${v(x.carga2)}${uTv(ex, x.carga2, x.b2)}</em><i>+</i></span>`}<span class="r">${v(x.reps)}</span><span class="ck">${ck}</span></button>` : `<div class="tvs dupla ${x.feito ? "done" : ""}"><button class="tvs-in" data-tvset="${ex.id}|${i}" aria-label="Série ${i + 1} de ${esc(ex.nome)}">
+          <span class="n">${i + 1}</span><span class="tvf p1"><i>−</i><em>${v(x.carga)}${uTv(ex, x.carga, x.b)}</em><i>+</i></span>${solo() ? "" : `<span class="tvf p2"><i>−</i><em>${v(x.carga2)}${uTv(ex, x.carga2, x.b2)}</em><i>+</i></span>`}<span class="r">${v(x.reps)}</span></button><span class="cks"><button class="ck p1 ${fz(x, 1) ? "on" : ""}" data-tvset="${ex.id}|${i}|1" aria-pressed="${fz(x, 1)}" aria-label="${esc(nm("p1"))} fez a série ${i + 1}">${ck}</button><button class="ck p2 ${fz(x, 2) ? "on" : ""}" data-tvset="${ex.id}|${i}|2" aria-pressed="${fz(x, 2)}" aria-label="${esc(nm("p2"))} fez a série ${i + 1}">${ck}</button></span></div>`}`).join("")}</div>
       </section>`; }).join("")}</div>
     ${S.tvEdMode ? `<div class="tv-dica"><svg class="ic-halter" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg>Toque numa série para mudar a carga e as repetições</div>` : ""}${tvEdHtml()}`;
   el.classList.toggle("editando", !!S.tvEdMode);
@@ -3989,9 +4013,11 @@ app.addEventListener("click", appClick = e => {
   if (d.tvedr && S.tvEd && S.draft) { const base = S.draft.exercicios.find(x => x.id === S.tvEd.ex)?.series[S.tvEd.i]; const r0 = String(base?.reps ?? ""); if (!/^\d*$/.test(r0)) return toast("Essas repetições são escritas (ex.: 4E+4D); mude na tela normal."); const v = String(Math.max(0, (+r0 || 0) + +d.tvedr)); return tvEdMudou(x => { x.reps = v; }); }
   if (d.tvset && S.draft && S.tvEdMode) { const [eid, si] = d.tvset.split("|"); S.tvEd = { ex: eid, i: +si }; return renderTv(); }
   if (d.tvset && S.draft) {
-    const [eid, si] = d.tvset.split("|"); const ex = S.draft.exercicios.find(x => x.id === eid); if (!ex) return; const i = +si, x = ex.series[i];
-    x.feito = !x.feito;
-    if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((sx, j) => { if (j > i && !sx.feito && x[k] !== "" && num(sx[k]) !== num(x[k])) sx[k] = x[k]; }); startRest(+ex.descanso || 60, ex.id); }
+    const [eid, si, w = ""] = d.tvset.split("|"); const ex = S.draft.exercicios.find(x => x.id === eid); if (!ex) return; const i = +si, x = ex.series[i];
+    if (!w && !solo()) return;   // casal: cada um marca no seu quadradinho
+    const antes = !!x.feito, marcou = marcarSerie(x, w);
+    if (marcou) for (const k of (w === "1" ? ["carga"] : w === "2" ? ["carga2"] : ["carga", "carga2"])) ex.series.forEach((sx, j) => { if (j > i && !fz(sx, k === "carga" ? 1 : 2) && x[k] !== "" && num(sx[k]) !== num(x[k])) sx[k] = x[k]; });
+    if (x.feito && !antes) startRest(+ex.descanso || 60, ex.id);
     saveDraft(0); return renderSession(S.draft);
   }
   // treino ativo
@@ -4002,10 +4028,12 @@ app.addEventListener("click", appClick = e => {
     if (d.step) { if (S.stepHold) { S.stepHold = false; return; } return stepBtn(t); }
     if (d.rstep) { x.reps = String(Math.max(0, num(x.reps) + num(d.rstep))); setEl.querySelector('[data-k="reps"]').value = x.reps; refreshStats(); return saveDraft(700); }
     if ("toggle" in d) {
-      x.feito = !x.feito; setEl.classList.toggle("done", x.feito); t.setAttribute("aria-pressed", x.feito);
+      const w = d.toggle || "", antes = !!x.feito, marcou = marcarSerie(x, w);
+      setEl.classList.toggle("done", !!x.feito); t.setAttribute("aria-pressed", marcou); if (w) t.classList.toggle("on", marcou);
       const sec = setEl.closest(".ex"); const all = ex.series.every(s => s.feito); sec.classList.toggle("complete", all);
       // propaga carga para as séries seguintes ainda não feitas
-      if (x.feito) { for (const k of ["carga", "carga2"]) ex.series.forEach((s, i) => { if (i > +setEl.dataset.i && !s.feito && x[k] !== "" && num(s[k]) !== num(x[k])) { s[k] = x[k]; const inp = sec.querySelectorAll(`input[data-k="${k}"]`)[i]; if (inp) inp.value = s[k]; } }); startRest(+ex.descanso || 60, ex.id); }
+      if (marcou) { for (const k of (w === "1" ? ["carga"] : w === "2" ? ["carga2"] : ["carga", "carga2"])) ex.series.forEach((s, i) => { if (i > +setEl.dataset.i && !fz(s, k === "carga" ? 1 : 2) && x[k] !== "" && num(s[k]) !== num(x[k])) { s[k] = x[k]; const inp = sec.querySelectorAll(`input[data-k="${k}"]`)[i]; if (inp) inp.value = s[k]; } }); }
+      if (x.feito && !antes) startRest(+ex.descanso || 60, ex.id);   // descanso quando a série fica completa (no casal: os dois marcaram)
       refreshStats(); return saveDraft(0);
     }
   }
