@@ -4017,7 +4017,7 @@ app.addEventListener("click", appClick = e => {
     if (!w && !solo()) return;   // casal: cada um marca no seu quadradinho
     const antes = !!x.feito, marcou = marcarSerie(x, w);
     if (marcou) for (const k of (w === "1" ? ["carga"] : w === "2" ? ["carga2"] : ["carga", "carga2"])) ex.series.forEach((sx, j) => { if (j > i && !fz(sx, k === "carga" ? 1 : 2) && x[k] !== "" && num(sx[k]) !== num(x[k])) sx[k] = x[k]; });
-    if (x.feito && !antes) startRest(+ex.descanso || 60, ex.id);
+    if (marcou) startRest(+ex.descanso || 60, ex.id);
     saveDraft(0); return renderSession(S.draft);
   }
   // treino ativo
@@ -4033,7 +4033,7 @@ app.addEventListener("click", appClick = e => {
       const sec = setEl.closest(".ex"); const all = ex.series.every(s => s.feito); sec.classList.toggle("complete", all);
       // propaga carga para as séries seguintes ainda não feitas
       if (marcou) { for (const k of (w === "1" ? ["carga"] : w === "2" ? ["carga2"] : ["carga", "carga2"])) ex.series.forEach((s, i) => { if (i > +setEl.dataset.i && !fz(s, k === "carga" ? 1 : 2) && x[k] !== "" && num(s[k]) !== num(x[k])) { s[k] = x[k]; const inp = sec.querySelectorAll(`input[data-k="${k}"]`)[i]; if (inp) inp.value = s[k]; } }); }
-      if (x.feito && !antes) startRest(+ex.descanso || 60, ex.id);   // descanso quando a série fica completa (no casal: os dois marcaram)
+      if (marcou) startRest(+ex.descanso || 60, ex.id);   // descanso a cada marcação (no casal, cada um pode estar num exercício)
       refreshStats(); return saveDraft(0);
     }
   }
