@@ -911,6 +911,9 @@ body.tv-on #rest{display:none!important}
 #tvp .tvs.dupla .ck.p1.on{background:#ffc93c;border-color:#ffc93c}#tvp .tvs.dupla .ck.p1.on svg{stroke:#241a00}
 #tvp .tvs.dupla .ck.p2.on{background:var(--tv-p2,#ff6fae);border-color:var(--tv-p2,#ff6fae)}#tvp .tvs.dupla .ck.p2.on svg{stroke:#fff}
 #tvp .tvs.dupla.done .ck{background:var(--done);border-color:var(--done)}#tvp .tvs.dupla.done .ck svg{stroke:#fff}
+.em-aberto{display:flex;align-items:center;gap:6px;margin-top:5px;font-style:normal;font-size:13px;font-weight:600;color:#4fd08a}
+.em-aberto i{width:8px;height:8px;border-radius:50%;background:#4fd08a;box-shadow:0 0 0 0 rgba(79,208,138,.6);animation:pulsoAberto 1.6s infinite;flex:none}
+@keyframes pulsoAberto{70%{box-shadow:0 0 0 7px rgba(79,208,138,0)}100%{box-shadow:0 0 0 0 rgba(79,208,138,0)}}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -4517,9 +4520,13 @@ function sfVitoria() {
 }
 function showPerfil() {
   const el = $("#perfil");
+  const aberto = tipo => { const meu = (tipo === "alice") === (S.perfil === "alice"); return meu ? (S.sessoes || []).find(x => !x.concluida) : S.abertoOutro; };
+  const avisoAberto = tipo => { const a = aberto(tipo); if (!a) return ""; const min = Math.max(0, Math.round((Date.now() - new Date(a.inicio)) / 60000));
+    const quando = min < 1 ? "agora" : min < 60 ? `há ${min} min` : min < 24 * 60 ? `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `desde ${a.data.split("-").reverse().slice(0, 2).join("/")}`;
+    return `<em class="em-aberto"><i></i>${a.tipo === "tabata" ? "Tabata" : "Treino"} em andamento${a.letra ? ` · ${esc(a.letra)}` : ""} · começou ${quando}</em>`; };
   const card = (tipo, titulo, sub, fb) => {
     const tem = !!S.perfisCfg[tipo]?.foto;
-    return `<div class="perfil-row"><button class="perfil-card ${tipo} ${S.perfil === tipo ? "last" : ""}" data-perfil="${tipo}">${!tem && fb ? fb : avatar(tipo)}<span><b>${titulo}</b><small>${sub}</small></span></button>
+    return `<div class="perfil-row"><button class="perfil-card ${tipo} ${S.perfil === tipo ? "last" : ""}" data-perfil="${tipo}">${!tem && fb ? fb : avatar(tipo)}<span><b>${titulo}</b><small>${sub}</small>${tipo === "casal" || tipo === "alice" ? avisoAberto(tipo) : ""}</span></button>
       ${S.fotoEnviando === tipo ? `<span class="foto-badge cam busy" aria-label="Enviando foto">…</span>` : ""}
       ${S.assets && S.fotoMenu === tipo ? `<div class="foto-menu"><label class="btn small primary">📷 ${tem ? "Trocar foto" : "Pôr foto"}<input type="file" accept="image/*" data-foto-perfil="${tipo}" hidden></label>${tem ? `<button class="btn small ghost" data-foto-rm-yes="${tipo}">Remover foto</button>` : ""}<button class="btn small ghost" data-foto-cancel="1">Cancelar</button></div>` : ""}</div>`;
   };
@@ -4608,7 +4615,7 @@ function connect() {
   S.medOutro = [];   // peso do outro perfil (para o gasto calórico)
   unsubs.push(db.collection(S.perfil === "alice" ? "medidas" : "alice_medidas").onSnapshot(q => { S.medOutro = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
   S.histOutro = [];   // treinos do outro perfil (Alice ou casal) para o histórico da família
-  unsubs.push(db.collection(S.perfil === "alice" ? "sessoes" : "alice_sessoes").orderBy("inicio", "desc").limit(200).onSnapshot(q => { S.histOutro = q.docs.map(x => ({ ...JSON.parse(JSON.stringify(x.data())), id: x.id })).filter(x => x.concluida); if (S.view === "historico") render(); }, () => {}));
+  unsubs.push(db.collection(S.perfil === "alice" ? "sessoes" : "alice_sessoes").orderBy("inicio", "desc").limit(200).onSnapshot(q => { const todos = q.docs.map(x => ({ ...JSON.parse(JSON.stringify(x.data())), id: x.id })); S.histOutro = todos.filter(x => x.concluida); S.abertoOutro = todos.find(x => !x.concluida) || null; if (S.view === "historico") render(); if (!$("#perfil").hidden) showPerfil(); }, () => {}));
   unsubs.push(db.collection("domingo").doc("jogo").onSnapshot(d => { S.sfLoaded = true; if (pending("domingo", "jogo") || SFX) return; S.sf = d.exists ? sfOrdem(JSON.parse(JSON.stringify(d.data()))) : null; if (S.view === "domingo") render(); }, () => { S.sfLoaded = true; }));
   unsubs.push(db.collection("domingo_hist").onSnapshot(q => { S.sfHist = q.docs.map(x => ({ ...JSON.parse(JSON.stringify(x.data())), id: x.id })).filter(h => Array.isArray(h.jog) && h.jog.length && h.fichas).sort((a, b) => String(b.inicio || "").localeCompare(String(a.inicio || ""))); if (S.view === "domingo" && (!S.sf || S.sf.fase === "setup")) render(); }, () => {}));
   S.metas = {}; S.corridas = []; S.corPlano = {};
