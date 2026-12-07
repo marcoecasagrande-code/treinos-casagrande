@@ -1755,13 +1755,13 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // Datas festivas: Natal (1–25/12), Réveillon (26/12–2/1), Carnaval (sexta antes até quarta de cinzas),
 // Páscoa (Domingo de Ramos até a Páscoa), Festa Junina (junho) e aniversários da família (no dia). Tudo some sozinho depois.
 // Para testar: ?festa=natal|reveillon|carnaval|pascoa|junina|aniversario:alice
-const ANIVERSARIOS = { marco: "", moema: "", alice: "" };   // "MM-DD"
+const aniversarios = () => S.aniv || {};   // config/aniversarios: { marco: "MM-DD", moema: "MM-DD", alice: "MM-DD" } (gravado cifrado pelo robô)
 function pascoaDe(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mes - 1, dia); }
 function festaHoje(d = new Date()) {
   let t = null; try { t = new URLSearchParams(location.search).get("festa"); } catch {}
   if (t) { const [k, quem] = t.split(":"); return { k, quem: quem || "" }; }
   const md = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const aniv = Object.entries(ANIVERSARIOS).find(([, v]) => v === md); if (aniv) return { k: "aniversario", quem: aniv[0] };
+  const aniv = Object.entries(aniversarios()).find(([, v]) => v === md); if (aniv) return { k: "aniversario", quem: aniv[0] };
   const m = d.getMonth(), dia = d.getDate(), hoje = new Date(d.getFullYear(), m, dia), DIA = 864e5;
   if (m === 11 && dia <= 25) return { k: "natal" };
   if ((m === 11 && dia >= 26) || (m === 0 && dia <= 2)) return { k: "reveillon" };
@@ -4665,6 +4665,7 @@ function connect() {
   unsubs.push(db.collection(C("fichas")).onSnapshot(onFichas, err));
   unsubs.push(db.collection(C("medidas")).onSnapshot(q => { S.medidas = q.docs.map(d => ({ ...d.data(), id: d.id })); S.medLoaded = true; if (S.view === "historico") render(); if (S.view === "medidas" && !S.medForm) render(); }, () => {}));
   unsubs.push(db.collection(C("sessoes")).orderBy("inicio", "desc").limit(300).onSnapshot(onSessoes, err));
+  unsubs.push(db.collection("config").doc("aniversarios").onSnapshot(d => { S.aniv = d.exists ? d.data() : {}; enfeitarNatal(); if (!$("#perfil").hidden) showPerfil(); else render(); }, () => {}));
   unsubs.push(db.collection("config").doc("pesos").onSnapshot(d => { S.pesosCfg = d.exists ? d.data() : {}; if (S.view === "historico") render(); }, () => {}));
   unsubs.push(db.collection("bike").onSnapshot(q => { S.bike = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
   S.medOutro = [];   // peso do outro perfil (para o gasto calórico)
