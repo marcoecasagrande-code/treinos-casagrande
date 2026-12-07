@@ -4597,8 +4597,8 @@ function showPerfil() {
     ${card("casal", "Treinos Casal", `${esc(S.casal.p1)} &amp; ${esc(S.casal.p2)} · duas colunas de carga`)}
     ${card("alice", "Treinos Alice", "Fichas e histórico próprios da Alice")}
     <div class="perfil-row"><button class="perfil-card domingo" data-perfil="domingo"><span class="pav dom-av" aria-hidden="true">${DADO}</span><span><b>Treino de domingo</b><small>Sorteio Fit em família${new Date().getDay() === 0 ? " · hoje é domingo!" : ""}</small>${avisoDomingo()}</span></button></div>
-    ${card("corrida", "Treino de corrida", `Plano de progressão do ${esc(S.casal?.p1 || "Marco")}`, `<span class="pav cor-av" aria-hidden="true">🏃</span>`)}
-    ${card("bike", "Treino de bike", "Anote o tempo de bicicleta de cada um", `<span class="pav bike-av" aria-hidden="true">🚴</span>`)}
+    ${card("corrida", "Corrida", `Plano de progressão do ${esc(S.casal?.p1 || "Marco")}`, `<span class="pav cor-av" aria-hidden="true">🏃</span>`)}
+    ${card("bike", "Bike", "Anote o tempo de bicicleta de cada um", `<span class="pav bike-av" aria-hidden="true">🚴</span>`)}
     ${S.bikeForm ? bikeFormHtml() : ""}
     <div class="perfil-baixo">
       <button class="perfil-atalho" data-pa="historico"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.4"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="#ffc93c" fill-opacity=".0"/><rect x="3.5" y="5" width="17" height="4.5" rx="3" fill="#ffc93c" fill-opacity=".25" stroke="none"/><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.8 14.6l2.2 2.2 4.4-4.4"/></svg>Histórico</button>
