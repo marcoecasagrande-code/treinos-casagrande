@@ -806,6 +806,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .bike-chips{display:flex;gap:8px;flex-wrap:wrap}.bike-chips button,.bike-tempo button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .bike-chips button.on,.bike-tempo button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .bike-tempo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bike-tempo input{width:72px;font:inherit;font-size:22px;font-weight:800;text-align:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.bike-tempo span{font-weight:700;color:var(--muted);margin-right:4px}
+.danca-av{display:grid;place-items:center;font-size:44px;border-radius:50%;background:linear-gradient(135deg,#a3226b,#e0459b)}.natacao-av{display:grid;place-items:center;font-size:44px;border-radius:50%;background:linear-gradient(135deg,#0a6aa8,#35b6e8)}.danca-av.mini-av,.natacao-av.mini-av{width:30px;height:30px;font-size:17px}
 .bike-prev{font-weight:700}.bike-b{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .dom-av{display:grid;place-items:center;font-size:42px;border-radius:50%;background:none;border:3px solid #ffc93c;box-sizing:border-box}
 .pav{width:76px;height:76px;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
@@ -3870,6 +3871,7 @@ const minutosDe = (ini, fim, max = 150) => { const m = ini && fim ? (new Date(fi
 function kcalDe(x) {   // { quem: kcal } de um item do histórico
   const out = {}, add = (quem, met, min) => { if (!min) return; const p = pesoDe(quem); out[quem] = { kcal: Math.round(met * 3.5 * p.kg / 200 * min), real: p.real }; };
   if (x.b) { add(x.b.pessoa, (BIKE_INT[x.b.int] || BIKE_INT.moderada).met, bikeMin(x.b)); return out; }
+  if (x.a) { add(x.a.pessoa || "alice", atvMet(x.a), +x.a.min || 0); return out; }
   if (x.h) { const min = minutosDe(x.h.inicio, x.h.fim, 90) || 45; for (const j of x.h.jog || []) add(j.id, MET.domingo, min); return out; }
   const s = x.s, met = s.tipo === "tabata" ? MET.tabata : MET.musc, min = minutosDe(s.inicio, s.fim);
   if (x.dono === "alice") add("alice", met, min); else { add("marco", met, min); add("moema", met, min); }
@@ -3881,14 +3883,14 @@ function histKcalCard(feed) {   // gasto por dia e por pessoa (últimos 7 dias d
   const dias = {};
   for (const c of S.corridas || []) { if ((c.pessoa || "marco") !== "marco" || !c.data || !(+c.km)) continue;   // corridas do Marco: kcal do relógio/Strava, ou ≈ 1 kcal por kg por km
     const kc = +c.kcal || Math.round(pesoDe("marco").kg * +c.km); dias[c.data] = dias[c.data] || {}; dias[c.data].marco = (dias[c.data].marco || 0) + kc; dias[c.data].corre = true; }
-  for (const x of feed) { if (x.c) continue; const d = x.s ? x.s.data : x.b ? x.b.data : (x.h.data || String(x.h.inicio || "").slice(0, 10)); if (x.b) { dias[d] = dias[d] || {}; dias[d].bike = true; } const k = kcalDe(x); for (const [q, v] of Object.entries(k)) { dias[d] = dias[d] || {}; dias[d][q] = (dias[d][q] || 0) + v.kcal; } }
+  for (const x of feed) { if (x.c) continue; const d = x.s ? x.s.data : x.b ? x.b.data : x.a ? x.a.data : (x.h.data || String(x.h.inicio || "").slice(0, 10)); if (x.b) { dias[d] = dias[d] || {}; dias[d].bike = true; } if (x.a) { dias[d] = dias[d] || {}; dias[d][x.a.tipo] = true; } const k = kcalDe(x); for (const [q, v] of Object.entries(k)) { dias[d] = dias[d] || {}; dias[d][q] = (dias[d][q] || 0) + v.kcal; } }
   const ds = Object.keys(dias).sort().reverse().slice(0, 7); if (!ds.length) return "";
   const P = ["marco", "moema", "alice"], semPeso = P.filter(q => !pesoDe(q).real);
   return `<div class="card stack kcal-card"><div class="row between"><b>🔥 Gasto estimado por dia</b><small class="muted">kcal</small></div>
     <table class="kcal-t num"><thead><tr><th></th>${P.map(q => `<th>${esc(NOME_Q(q))}</th>`).join("")}</tr></thead><tbody>
-    ${ds.map(d => { const dt = parseYmd(d); return `<tr><td>${WEEK[dt.getDay()]} ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${dias[d].corre ? " 🏃" : ""}${dias[d].bike ? " 🚴" : ""}</td>${P.map(q => `<td>${dias[d][q] ? dias[d][q] : "—"}</td>`).join("")}</tr>`; }).join("")}
+    ${ds.map(d => { const dt = parseYmd(d); return `<tr><td>${WEEK[dt.getDay()]} ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${dias[d].corre ? " 🏃" : ""}${dias[d].bike ? " 🚴" : ""}${dias[d].danca ? " 💃" : ""}${dias[d].natacao ? " 🏊" : ""}</td>${P.map(q => `<td>${dias[d][q] ? dias[d][q] : "—"}</td>`).join("")}</tr>`; }).join("")}
     <tr class="tot"><td>Total</td>${P.map(q => `<td>${ds.reduce((a, d) => a + (dias[d][q] || 0), 0) || "—"}</td>`).join("")}</tr></tbody></table>
-    <small class="muted">Estimativa pelo tempo de cada treino e pelo peso em Medidas (musculação MET 5, Tabata MET 8, domingo MET 6). 🏃 = inclui corrida do Marco (calorias do Strava ou ≈ 1 kcal por kg por km). 🚴 = bike pelos km (leve ~14 km/h, moderada ~18 km/h, forte ~23 km/h).${semPeso.length ? ` Sem peso anotado para ${semPeso.map(NOME_Q).join(" e ")}: usei um peso padrão (≈).` : ""}</small></div>`;
+    <small class="muted">Estimativa pelo tempo de cada treino e pelo peso em Medidas (musculação MET 5, Tabata MET 8, domingo MET 6). 🏃 = inclui corrida do Marco (calorias do Strava ou ≈ 1 kcal por kg por km). 🚴 = bike pelos km (leve ~14 km/h, moderada ~18 km/h, forte ~23 km/h). 💃 dança (MET 4,5 / 5,5 / 7,8) e 🏊 natação (MET 6 / 8,3 / 10) pelo tempo.${semPeso.length ? ` Sem peso anotado para ${semPeso.map(NOME_Q).join(" e ")}: usei um peso padrão (≈).` : ""}</small></div>`;
 }
 /* Treino de bike: quem pedalou, tempo e intensidade → coleção "bike" (entra no histórico e no gasto calórico) */
 const BIKE_INT = { leve: { nome: "Leve", met: 4, kmh: 14 }, moderada: { nome: "Moderada", met: 6.8, kmh: 18 }, forte: { nome: "Forte", met: 10, kmh: 23 } };   // MET e velocidade típica (Compêndio de Atividades)
@@ -3908,6 +3910,39 @@ function bikeFormHtml() {
     ${prev ? `<div class="bike-prev">🔥 ${prev}</div>` : ""}
     <div class="bike-b"><button class="btn" data-pa="bike-x">Cancelar</button><button class="btn primary" data-pa="bike-ok">Salvar</button></div></div>`;
 }
+/* Dança e Natação (sempre da Alice): tempo + intensidade → coleção "atividades" (histórico e gasto calórico) */
+const ATIV = {
+  danca: { nome: "Dança", ico: "💃", int: { leve: { nome: "Leve", met: 4.5 }, moderada: { nome: "Moderada", met: 5.5 }, forte: { nome: "Intensa", met: 7.8 } } },
+  natacao: { nome: "Natação", ico: "🏊‍♀️", int: { leve: { nome: "Leve", met: 6 }, moderada: { nome: "Moderada", met: 8.3 }, forte: { nome: "Intensa", met: 10 } } } };
+const atvMet = a => ((ATIV[a.tipo] || ATIV.danca).int[a.int] || (ATIV[a.tipo] || ATIV.danca).int.moderada).met;
+const atvKcal = a => Math.round(atvMet(a) * 3.5 * pesoDe(a.pessoa || "alice").kg / 200 * (+a.min || 0));
+function atvFormHtml() {
+  const F = S.atvForm, A = ATIV[F.tipo], min = Math.round(+String(F.min || "").replace(",", ".") || 0), prev = min ? `Alice ≈${atvKcal({ tipo: F.tipo, int: F.int, min })} kcal` : "";
+  return `<div class="bike-form atv-form"><div class="bike-l">${A.ico} ${A.nome} · Alice</div>
+    <div class="bike-l">Tempo</div>
+    <div class="bike-tempo"><input id="atv-min" inputmode="numeric" value="${esc(F.min || "")}" placeholder="0" aria-label="Tempo em minutos"><span>min</span>${[30, 45, 60, 90].map(m => `<button data-atm="${m}" class="${String(F.min) === String(m) ? "on" : ""}">${m}</button>`).join("")}</div>
+    <div class="bike-l">Intensidade</div>
+    <div class="bike-chips">${Object.entries(A.int).map(([k, v]) => `<button class="${F.int === k ? "on" : ""}" data-ati="${k}">${v.nome}</button>`).join("")}</div>
+    <label class="bike-l">Dia <input type="date" id="atv-data" value="${esc(F.data)}" max="${ymd()}"></label>
+    <div class="bike-prev atv-prev">${prev ? "🔥 " + prev : ""}</div>
+    <div class="bike-b"><button class="btn" data-pa="atv-x">Cancelar</button><button class="btn primary" data-pa="atv-ok">Salvar</button></div></div>`;
+}
+function atvSalvar() {
+  const F = S.atvForm, min = Math.round(+String($("#atv-min")?.value || F.min || "").replace(",", ".") || 0), data = $("#atv-data")?.value || ymd();
+  if (!min || min < 1 || min > 600) return toast("Digite o tempo em minutos.");
+  if (!S.perfil) { S.perfil = "casal"; try { localStorage.setItem("perfil", "casal"); } catch {} }
+  if (!unsubs.length) connect();
+  const id = "at" + Date.now().toString(36), o = { tipo: F.tipo, pessoa: "alice", data, min, int: F.int, criado: new Date().toISOString() };
+  S.ativ = [...(S.ativ || []).filter(a => a.id !== id), { ...o, id }]; save("atividades", id, o);
+  toast(`${ATIV[F.tipo].ico} ${ATIV[F.tipo].nome} anotada: Alice · ${min} min · ≈${atvKcal(o)} kcal`); S.atvForm = null; showPerfil();
+}
+function histAtividade(a) {
+  const A = ATIV[a.tipo] || ATIV.danca, d = parseYmd(a.data), hid = "atv:" + a.id;
+  return `<div class="hist-item"><button data-hist="${hid}" aria-expanded="false">
+    <span class="date num"><b>${String(d.getDate()).padStart(2, "0")}</b><small>${WEEK[d.getDay()]} ${String(d.getMonth() + 1).padStart(2, "0")}</small></span>
+    <span class="hist-t"><b>${A.nome} · Alice</b><br><small class="muted num">${+a.min} min · ${(A.int[a.int] || A.int.moderada).nome.toLowerCase()}<br>🔥 ${kcalTxt(kcalDe({ a }))} kcal</small></span>
+    <span class="hist-quem" title="${A.nome}">${S.perfisCfg?.[a.tipo]?.foto ? avatar(a.tipo) : `<span class="pav ${a.tipo}-av mini-av" aria-hidden="true">${A.ico}</span>`}</span></button>${histDelBox(hid, "")}</div>`;
+}
 function bikeSalvar() {
   const F = S.bikeForm, km = Math.round((+String($("#bike-km")?.value || F.km || "").replace(",", ".") || 0) * 10) / 10, data = $("#bike-data")?.value || ymd();
   if (F.quem.length !== 1) return toast("Escolha quem pedalou.");
@@ -3921,7 +3956,7 @@ function bikeSalvar() {
 }
 function histDelBox(hid, col) {   // confirmação ao segurar 5 s no item do histórico
   if (S.confirm !== "delitem-" + hid) return "";
-  const tipo = hid.startsWith("domingo:") ? "este Sorteio de domingo" : hid.startsWith("corrida:") ? "esta corrida" : hid.startsWith("bike:") ? "esta pedalada" : "este treino";
+  const tipo = hid.startsWith("domingo:") ? "este Sorteio de domingo" : hid.startsWith("corrida:") ? "esta corrida" : hid.startsWith("bike:") ? "esta pedalada" : hid.startsWith("atv:") ? "esta atividade" : "este treino";
   return `<div class="confirm" style="margin:0 12px 12px"><span>Excluir ${tipo} do histórico?</span><button class="btn small danger solid" data-delitem-yes="${hid}" data-col="${col}">Excluir</button><button class="btn small" data-act="confirm-no">Cancelar</button></div>`;
 }
 function histCorrida(c) {   // corrida do Marco (Strava/Samsung Health ou manual), em cartão separado como a bike
@@ -3969,8 +4004,9 @@ function renderHistorico() {
   const feed = [...done.map(s => ({ dono: S.perfil, s, t: s.inicio || s.data })), ...(S.histOutro || []).map(s => ({ dono: outro, s, t: s.inicio || s.data })),
     ...(S.sfHist || []).map(h => ({ dono: "domingo", h, t: h.inicio || h.data })),
     ...(S.bike || []).map(b => ({ dono: b.pessoa === "alice" ? "alice" : "casal", b, t: b.data + "T23:59" })),
-    ...(S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data && +c.km).map(c => ({ dono: "casal", c, t: c.inicio || c.data + "T12:00" }))].sort((a, b) => String(b.t || "").localeCompare(String(a.t || "")));
-  const tipoDe = x => x.c ? "corrida" : x.b ? "bike" : x.h ? "domingo" : x.s.tipo === "tabata" ? "tabata" : "musc";
+    ...(S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data && +c.km).map(c => ({ dono: "casal", c, t: c.inicio || c.data + "T12:00" })),
+    ...(S.ativ || []).filter(a => a.data && +a.min).map(a => ({ dono: "alice", a, t: a.data + "T23:58" }))].sort((a, b) => String(b.t || "").localeCompare(String(a.t || "")));
+  const tipoDe = x => x.c ? "corrida" : x.a ? x.a.tipo : x.b ? "bike" : x.h ? "domingo" : x.s.tipo === "tabata" ? "tabata" : "musc";
   const F = S.histFiltro || "todos", T = S.histTipo || "todos";
   const lista = feed.filter(x => (F === "todos" || x.dono === F) && (T === "todos" || tipoDe(x) === T));
   const cnt = {}; for (const s of done) for (const e of s.exercicios || []) if (e.nome && (e.series || []).some(x => x.feito)) cnt[e.nome.trim()] = (cnt[e.nome.trim()] || 0) + 1;
@@ -3979,19 +4015,19 @@ function renderHistorico() {
   const pts = done.slice().reverse().map(s => { const e = (s.exercicios || []).find(x => key(x.nome) === key(S.evoEx)); const f = e && (e.series || []).filter(x => x.feito);
     return f && f.length ? { d: s.data, c: Math.max(...f.map(x => num(x.carga))), c2: Math.max(...f.map(x => num(x.carga2))) } : null; }).filter(Boolean).slice(-12);
   const now = new Date(); const weekStart = new Date(now); weekStart.setDate(now.getDate() - 6);
-  const dataDe = x => x.s ? x.s.data : x.b ? x.b.data : x.c ? x.c.data : (x.h.data || String(x.h.inicio || "").slice(0, 10));
+  const dataDe = x => x.s ? x.s.data : x.b ? x.b.data : x.c ? x.c.data : x.a ? x.a.data : (x.h.data || String(x.h.inicio || "").slice(0, 10));
   const semana = lista.filter(x => parseYmd(dataDe(x)) >= parseYmd(ymd(weekStart))).length;
   const chips = [["todos", "Todos"], ["casal", `${S.casal?.p1 || "Marco"} & ${S.casal?.p2 || "Moema"}`], ["alice", "Alice"], ["domingo", "Domingo"]];
   app.innerHTML = bannerHtml() + `
   <div><div class="eyebrow">A família toda</div><h2>Histórico</h2></div>
   <div class="hist-filtro" role="group" aria-label="Filtrar histórico">${chips.map(([k, l]) => `<button class="${F === k ? "on" : ""}" data-histf="${k}" aria-pressed="${F === k}">${k === "todos" ? "" : `<span class="hist-quem mini">${avatar(k)}</span>`}${esc(l)}</button>`).join("")}</div>
-  <div class="hist-filtro hist-tipo" role="group" aria-label="Filtrar por tipo de treino">${[["todos", "Todos os tipos"], ["musc", "🏋️ Musculação"], ["tabata", "⏱️ Tabata"], ["corrida", "🏃 Corrida"], ["bike", "🚴 Bike"], ["domingo", "🎲 Sorteio"]].map(([k, l]) => `<button class="${T === k ? "on" : ""}" data-histt="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
+  <div class="hist-filtro hist-tipo" role="group" aria-label="Filtrar por tipo de treino">${[["todos", "Todos os tipos"], ["musc", "🏋️ Musculação"], ["tabata", "⏱️ Tabata"], ["corrida", "🏃 Corrida"], ["bike", "🚴 Bike"], ["danca", "💃 Dança"], ["natacao", "🏊 Natação"], ["domingo", "🎲 Sorteio"]].map(([k, l]) => `<button class="${T === k ? "on" : ""}" data-histt="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
   <div class="card"><div class="stats num">
     <div class="stat"><b>${lista.length}</b><small>treinos no total</small></div>
     <div class="stat"><b>${semana}</b><small>nos últimos 7 dias</small></div>
     <div class="stat"><b>${lista[0] ? relDay(dataDe(lista[0])) : "—"}</b><small>último treino</small></div></div></div>
   ${histKcalCard(feed)}
-  ${lista.length ? `<div class="hist">${lista.slice(0, S.histMais || 60).map(x => x.h ? histDomingo(x.h) : x.b ? histBike(x.b) : x.c ? histCorrida(x.c) : histSessao(x.s, x.dono)).join("")}</div>
+  ${lista.length ? `<div class="hist">${lista.slice(0, S.histMais || 60).map(x => x.h ? histDomingo(x.h) : x.b ? histBike(x.b) : x.c ? histCorrida(x.c) : x.a ? histAtividade(x.a) : histSessao(x.s, x.dono)).join("")}</div>
     ${lista.length > (S.histMais || 60) ? `<button class="btn" data-act="hist-mais" style="align-self:center">Ver mais</button>` : ""}`
     : loaded() ? `<div class="card empty"><b>Nenhum treino aqui ainda</b>Quando um treino for concluído, ele aparece aqui com cargas e repetições.</div>` : `<div class="empty"><b>Carregando…</b></div>`}`;
 }
@@ -4142,6 +4178,7 @@ app.addEventListener("click", appClick = e => {
   if (d.delitemYes) { const hid = d.delitemYes, id = hid.slice(hid.indexOf(":") + 1); S.confirm = null;
     if (hid.startsWith("domingo:")) { S.sfHist = (S.sfHist || []).filter(h => h.id !== id); remove("domingo_hist", id); toast("Sorteio de domingo excluído"); }
     else if (hid.startsWith("corrida:")) { S.corridas = (S.corridas || []).filter(c => c.id !== id); remove("corridas", id); toast("Corrida excluída"); }
+    else if (hid.startsWith("atv:")) { S.ativ = (S.ativ || []).filter(a => a.id !== id); remove("atividades", id); toast("Atividade excluída"); }
     else if (hid.startsWith("bike:")) { S.bike = (S.bike || []).filter(b => b.id !== id); remove("bike", id); toast("Pedalada excluída"); }
     else { const dono = hid.split(":")[0]; if (dono === S.perfil) S.sessoes = S.sessoes.filter(x => x.id !== id); else S.histOutro = (S.histOutro || []).filter(x => x.id !== id); remove(d.col || C("sessoes"), id); toast("Treino excluído"); }
     return renderHistorico(); }
@@ -4600,6 +4637,10 @@ function showPerfil() {
     ${card("corrida", "Corrida", `Plano de progressão do ${esc(S.casal?.p1 || "Marco")}`, `<span class="pav cor-av" aria-hidden="true">🏃</span>`)}
     ${card("bike", "Bike", "Anote o tempo de bicicleta de cada um", `<span class="pav bike-av" aria-hidden="true">🚴</span>`)}
     ${S.bikeForm ? bikeFormHtml() : ""}
+    ${card("danca", "Dança", "Alice", `<span class="pav danca-av" aria-hidden="true">💃</span>`)}
+    ${S.atvForm?.tipo === "danca" ? atvFormHtml() : ""}
+    ${card("natacao", "Natação", "Alice", `<span class="pav natacao-av" aria-hidden="true">🏊‍♀️</span>`)}
+    ${S.atvForm?.tipo === "natacao" ? atvFormHtml() : ""}
     <div class="perfil-baixo">
       <button class="perfil-atalho" data-pa="historico"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.4"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="#ffc93c" fill-opacity=".0"/><rect x="3.5" y="5" width="17" height="4.5" rx="3" fill="#ffc93c" fill-opacity=".25" stroke="none"/><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.8 14.6l2.2 2.2 4.4-4.4"/></svg>Histórico</button>
       <button class="perfil-atalho ${S.medEscolha ? "on" : ""}" data-pa="medidas" aria-expanded="${!!S.medEscolha}"><svg viewBox="80 128 430 430" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:15;stroke-linejoin:round;stroke-linecap:round"><path d="M104 262 C102 215 130 175 175 172 C230 168 260 205 315 205 C360 205 400 180 430 150 L432 222 C402 250 365 262 318 262 C262 262 232 230 178 230 C140 232 112 245 104 262 Z" fill="#f7b98a"/><path d="M104 262 C108 300 160 312 220 318 C290 324 330 300 380 300 C430 300 470 320 488 352 L490 420 C470 395 440 380 395 380 C340 380 300 400 230 395 C160 390 110 355 104 262 Z" fill="#fbf7f2"/><path d="M488 352 C495 420 470 465 420 470 C360 475 320 440 270 440 C230 440 200 450 178 462 L178 535 C205 520 235 510 272 512 C330 515 365 540 420 540 C470 540 492 490 490 420 Z" fill="#f7b98a"/><path d="M412 165 L430 150 L432 222 L413 235 Z" fill="#cfd3da" stroke-width="10"/><path d="M178 462 L196 454 L196 527 L178 535 Z" fill="#cfd3da" stroke-width="10"/><path d="M150 175v38M195 170v28M240 177v38M285 195v28M330 205v38M375 196v28" stroke-width="12" stroke="#7a3d14"/><path d="M225 446v38M270 440v28M315 449v38M360 466v28M405 471v38M450 462v28" stroke-width="12" stroke="#7a3d14"/><path d="M180 335v24M240 340v30M300 334v24M360 304v30M420 305v24" stroke-width="10" stroke="#7a3d14" opacity=".3"/></svg>Medidas</button>
@@ -4609,13 +4650,14 @@ function showPerfil() {
   el.hidden = false; enfeitarNatal();
 }
 document.addEventListener("change", e => { if (e.target.id === "tved-prox") S.tvEdProx = e.target.checked; });
-$("#perfil").addEventListener("input", e => { if (e.target.id === "bike-km" && S.bikeForm) { const F = S.bikeForm; F.km = e.target.value.replace(/[^0-9.,]/g, ""); const km = +F.km.replace(",", ".") || 0, p = $(".bike-prev"); const t = km && F.quem.length ? "🔥 " + F.quem.map(q => `${NOME_Q(q)} ≈${bikeKcal(q, { km, int: F.int })}`).join(" · ") + " kcal" : ""; if (p) p.textContent = t; else if (t) { const d = document.createElement("div"); d.className = "bike-prev"; d.textContent = t; $(".bike-b").before(d); } } });
+$("#perfil").addEventListener("input", e => { if (e.target.id === "atv-min" && S.atvForm) { const F = S.atvForm; F.min = e.target.value.replace(/[^0-9]/g, ""); const p = $(".atv-prev"); if (p) p.textContent = +F.min ? `🔥 Alice ≈${atvKcal({ tipo: F.tipo, int: F.int, min: +F.min })} kcal` : ""; return; }
+  if (e.target.id === "bike-km" && S.bikeForm) { const F = S.bikeForm; F.km = e.target.value.replace(/[^0-9.,]/g, ""); const km = +F.km.replace(",", ".") || 0, p = $(".bike-prev"); const t = km && F.quem.length ? "🔥 " + F.quem.map(q => `${NOME_Q(q)} ≈${bikeKcal(q, { km, int: F.int })}`).join(" · ") + " kcal" : ""; if (p) p.textContent = t; else if (t) { const d = document.createElement("div"); d.className = "bike-prev"; d.textContent = t; $(".bike-b").before(d); } } });
 $("#perfil").addEventListener("change", e => { const t = e.target.dataset.fotoPerfil; if (t) { S.fotoMenu = null; fotoPerfil(t, e.target.files[0]); } });
 /* segurar o cartão por 5 s abre as opções de foto */
 let holdT = null, holdEl = null, holdXY = null;
 const holdFim = () => { clearTimeout(holdT); holdT = null; if (holdEl) holdEl.classList.remove("holding"); holdEl = null; };
 $("#perfil").addEventListener("pointerdown", e => {
-  S.holdFired = false; const b = e.target.closest("[data-perfil]"); if (!b || !S.assets || !["casal", "alice", "corrida", "bike"].includes(b.dataset.perfil)) return;
+  S.holdFired = false; const b = e.target.closest("[data-perfil]"); if (!b || !S.assets || !["casal", "alice", "corrida", "bike", "danca", "natacao"].includes(b.dataset.perfil)) return;
   holdFim(); holdEl = b; holdXY = [e.clientX, e.clientY]; b.classList.add("holding");
   holdT = setTimeout(() => { const t = b.dataset.perfil; holdFim(); S.holdFired = true; S.fotoMenu = t; try { navigator.vibrate && navigator.vibrate(40); } catch {} showPerfil(); }, 5000);
 });
@@ -4629,6 +4671,10 @@ $("#perfil").addEventListener("click", e => {
   const pa = e.target.closest("[data-pa]");
   if (pa && pa.dataset.pa === "bike") { S.bikeForm = S.bikeForm ? null : { quem: [], km: "", int: "moderada", data: ymd() }; S.medEscolha = false; showPerfil(); if (S.bikeForm) $(".bike-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
   if (pa && pa.dataset.pa === "bike-x") { S.bikeForm = null; return showPerfil(); }
+  if (pa && pa.dataset.pa === "atv-x") { S.atvForm = null; return showPerfil(); }
+  if (pa && pa.dataset.pa === "atv-ok") return atvSalvar();
+  const at = e.target.closest("[data-atm],[data-ati]");
+  if (at && S.atvForm) { const F = S.atvForm; F.min = $("#atv-min")?.value ?? F.min; F.data = $("#atv-data")?.value || F.data; if (at.dataset.atm) F.min = at.dataset.atm; if (at.dataset.ati) F.int = at.dataset.ati; return showPerfil(); }
   if (pa && pa.dataset.pa === "bike-ok") return bikeSalvar();
   const bk = e.target.closest("[data-bkq],[data-bkm],[data-bki]");
   if (bk && S.bikeForm) { const F = S.bikeForm; F.km = $("#bike-km")?.value ?? F.km; F.data = $("#bike-data")?.value || F.data;
@@ -4645,6 +4691,7 @@ $("#perfil").addEventListener("click", e => {
     $("#perfil").hidden = true; paintPerfil(); if (mudou || !unsubs.length) connect();
     S.medPessoa = q === "moema" ? "p2" : "p1"; S.medForm = null; return irPara("medidas"); }
   const b = e.target.closest("[data-perfil]"); if (!b) return;
+  if (b.dataset.perfil === "danca" || b.dataset.perfil === "natacao") { const t = b.dataset.perfil; S.atvForm = S.atvForm?.tipo === t ? null : { tipo: t, min: "60", int: "moderada", data: ymd() }; S.bikeForm = null; S.medEscolha = false; showPerfil(); if (S.atvForm) $(".atv-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
   if (b.dataset.perfil === "bike") { S.bikeForm = S.bikeForm ? null : { quem: [], km: "", int: "moderada", data: ymd() }; S.medEscolha = false; showPerfil(); if (S.bikeForm) $(".bike-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
   S.medEscolha = false;
   if (b.dataset.perfil === "domingo" || b.dataset.perfil === "corrida") {
@@ -4674,6 +4721,7 @@ function connect() {
   unsubs.push(db.collection(C("sessoes")).orderBy("inicio", "desc").limit(300).onSnapshot(onSessoes, err));
   unsubs.push(db.collection("config").doc("aniversarios").onSnapshot(d => { S.aniv = d.exists ? d.data() : {}; enfeitarNatal(); if (!$("#perfil").hidden) showPerfil(); else render(); }, () => {}));
   unsubs.push(db.collection("config").doc("pesos").onSnapshot(d => { S.pesosCfg = d.exists ? d.data() : {}; if (S.view === "historico") render(); }, () => {}));
+  unsubs.push(db.collection("atividades").onSnapshot(q => { S.ativ = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
   unsubs.push(db.collection("bike").onSnapshot(q => { S.bike = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
   S.medOutro = [];   // peso do outro perfil (para o gasto calórico)
   unsubs.push(db.collection(S.perfil === "alice" ? "medidas" : "alice_medidas").onSnapshot(q => { S.medOutro = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
