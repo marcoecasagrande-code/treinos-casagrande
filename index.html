@@ -939,6 +939,13 @@ body.tv-on #rest{display:none!important}
 .em-aberto{display:flex;align-items:center;gap:6px;margin-top:5px;font-style:normal;font-size:13px;font-weight:600;color:#4fd08a}
 .em-aberto i{width:8px;height:8px;border-radius:50%;background:#4fd08a;box-shadow:0 0 0 0 rgba(79,208,138,.6);animation:pulsoAberto 1.6s infinite;flex:none}
 @keyframes pulsoAberto{70%{box-shadow:0 0 0 7px rgba(79,208,138,0)}100%{box-shadow:0 0 0 0 rgba(79,208,138,0)}}
+/* relógio do exercício por tempo no sorteio de domingo */
+.stv-c,.sf-c{position:relative}
+.sfclock{position:absolute;top:50%;right:calc(2.4em + 6px);transform:translateY(-50%);width:2.6em;height:2.6em;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.sf-c .sfclock{right:auto;left:50%;top:6px;transform:translateX(-50%);width:44px;height:44px}
+.sfclock svg{width:100%;height:100%;display:block}
+.sfclock.fim svg{animation:rcPulse .5s ease-in-out infinite alternate}
+.stv-ck,.sf-ck{cursor:pointer}
 /* mensagem "Vai Casal / Vai Alice" */
 .vai{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,12,15,.55);opacity:0;transition:opacity .3s}
 .vai.on{opacity:1}
@@ -2225,6 +2232,29 @@ function renderSfTv() {
   if (!S.sfTvT) S.sfTvT = setInterval(() => { const c = $("#sftv-clock"); if (!c || $("#sftv").hidden) { clearInterval(S.sfTvT); S.sfTvT = null; return; } if (c.firstChild) c.firstChild.nodeValue = hhmm(); }, 5000);
 }
 const sfData = d => { try { return new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); } catch { return d; } };
+/* Sorteio de domingo: exercício por tempo → relógio de contagem no quadro (um por pessoa, vários ao mesmo tempo) */
+const sfRel = new Map(); let sfRelT = null;
+function sfTempo(key, seg) {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch {}
+  if (sfRel.has(key)) { sfRel.delete(key); tickSfRel(); return; }   // tocar de novo cancela
+  sfRel.set(key, { end: Date.now() + seg * 1000, total: seg, bip: null }); beep(660, 140, .3);
+  if (!sfRelT) sfRelT = setInterval(tickSfRel, 250); tickSfRel();
+}
+function tickSfRel() {
+  const agora = Date.now();
+  for (const [key, r] of sfRel) {
+    const left = Math.max(0, Math.ceil((r.end - agora) / 1000));
+    if (left >= 1 && left <= 3 && r.bip !== left) { r.bip = left; beep(880, 120, .32); }
+    if (left <= 0) { beep(1175, 450, .36); sfRel.delete(key); continue; }
+    const fr = Math.max(0, Math.min(1, 1 - (r.end - agora) / (r.total * 1000)));
+    document.querySelectorAll(`[data-sffeito="${CSS.escape(key)}"]`).forEach(c => {
+      let k = c.querySelector(":scope > .sfclock"); if (!k) { k = document.createElement("span"); k.className = "sfclock"; c.appendChild(k); }
+      k.classList.toggle("fim", left <= 3); k.innerHTML = relogioSvg(fr, left);
+    });
+  }
+  document.querySelectorAll(".sfclock").forEach(k => { if (!sfRel.has(k.parentElement?.dataset.sffeito)) k.remove(); });
+  if (!sfRel.size) { clearInterval(sfRelT); sfRelT = null; }
+}
 function sfClick(t, d) {
   if (d.sfdel) {
     if (S.sfDel === d.sfdel) { const id = d.sfdel; S.sfDel = null; S.sfHist = (S.sfHist || []).filter(h => h.id !== id); remove("domingo_hist", id); toast("Domingo apagado do histórico."); }
@@ -2232,7 +2262,9 @@ function sfClick(t, d) {
     renderDomingo(); return true;
   }
   if (d.sfjog) { const s = new Set(S.sfSel || ["marco", "moema", "alice"]); s.has(d.sfjog) ? s.delete(d.sfjog) : s.add(d.sfjog); S.sfSel = SF_JOG.map(j => j.id).filter(id => s.has(id)); return renderDomingo(), true; }
-  if (d.sffeito && S.sf) { const [p, k] = d.sffeito.split("|"); const v = S.sf.fichas[p][k]; v.feito = !v.feito; sfSave(); renderDomingo(); return true; }
+  if (d.sffeito && S.sf) { const [p, k] = d.sffeito.split("|"); const v = S.sf.fichas[p][k];
+    if (/s$/.test(String(v.reps || "")) && !d.sfmarca && !v.feito) { sfTempo(d.sffeito, parseInt(v.reps, 10) || 30); return true; }   // exercício por tempo: toque no quadro abre o relógio; o ✓ marca
+    v.feito = !v.feito; if (v.feito) sfRel.delete(d.sffeito); sfSave(); renderDomingo(); return true; }
   switch (d.act) {
     case "sf-start": S.sf = sfNovo(S.sfSel || ["marco", "moema", "alice"]); sfSave(); renderDomingo(); window.scrollTo(0, 0); return true;
     case "sf-draw": sfSortear(false); return true;
@@ -4062,7 +4094,7 @@ app.addEventListener("focusin", e => { const k = e.target.dataset && e.target.da
 app.addEventListener("click", e => { const g = e.target.closest && e.target.closest("[data-medz]"); if (g) { const k = g.dataset.medz; medFoco(S.medTip === k ? null : k); const inp = document.querySelector(`[data-mf="${k}"]`); if (inp && S.medForm) inp.focus({ preventScroll: true }); } });
 app.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-sffeito]")) { e.preventDefault(); sfClick(e.target, e.target.dataset); } if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("div[data-cordet]")) { e.preventDefault(); corClick(e.target, e.target.dataset); } });
 app.addEventListener("click", appClick = e => {
-  if (S.view === "domingo") { if (e.target.closest("[data-sfdel]")) e.preventDefault(); const za = e.target.closest("[data-czalvo]"); if (za) { const [c1, p1, k1] = za.dataset.czalvo.split("|"); return void czClick(c1, p1, k1); } const z = e.target.closest("[data-sffeito]"); if (z) return void sfClick(z, z.dataset); }
+  if (S.view === "domingo") { if (e.target.closest("[data-sfdel]")) e.preventDefault(); const za = e.target.closest("[data-czalvo]"); if (za) { const [c1, p1, k1] = za.dataset.czalvo.split("|"); return void czClick(c1, p1, k1); } const z = e.target.closest("[data-sffeito]"); if (z) return void sfClick(z, { ...z.dataset, sfmarca: e.target.closest(".stv-ck,.sf-ck") ? "1" : "" }); }
   const t = e.target.closest("button, a, [data-cordet]"); if (!t) return;
   const d = t.dataset;
   if (S.view === "domingo" && sfClick(t, d)) return;
