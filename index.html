@@ -22,7 +22,7 @@
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --radius:12px;
-  --p2:#d9711c; --fig-skin:#e9ddd2; --fig-skin-far:#c9bcb1; --fig-shirt:#1d4fd6; --fig-shorts:#3b4048; --fig-shorts-far:#2c3036; --fig-shoe:#5b616a; --fig-hair:#3b3530; --fig-line:#4a4f57;
+  --p2:#d9711c; --fig-skin:#f3bf9b; --fig-skin-far:#d99f7b; --fig-shirt:#2f5fe0; --fig-shirt-far:#2449b4; --fig-shorts:#c5ccd6; --fig-shorts-far:#a4acb8; --fig-shoe:#1f2a44; --fig-hair:#2f241d; --fig-line:#1c2026; --fig-def:#b5714f;
   --mus-pri:#d8352a; --mus-sec:#f09a7e;
   --map-base:#d6dadf; --map-idle:#bcc3cb; --map-sec:#f2a65a;
 }
@@ -338,12 +338,13 @@ h3.ex-nome.pronto::after{width:100%}h3.ex-nome.pronto{color:var(--accent)}
 /* boneco */
 svg.anim .ol{fill:var(--fig-line);stroke:var(--fig-line);stroke-width:1.3;stroke-linejoin:round}
 svg.anim .sk{fill:var(--fig-skin)} svg.anim .shirt{fill:var(--fig-shirt)} svg.anim .sh{fill:var(--fig-shorts)} svg.anim .shoe{fill:var(--fig-shoe)} svg.anim .hair{fill:var(--fig-hair)}
-svg.anim .far .sk{fill:var(--fig-skin-far)} svg.anim .far .sh{fill:var(--fig-shorts-far)}
+svg.anim .far .sk{fill:var(--fig-skin-far)} svg.anim .far .sh{fill:var(--fig-shorts-far)} svg.anim .far .shirt{fill:var(--fig-shirt-far)}
+svg.anim .fold{fill:none;stroke:#000;stroke-opacity:.22;stroke-width:.7;stroke-linecap:round} svg.anim .nose{fill:var(--fig-skin)} svg.anim .brow{fill:none;stroke:var(--fig-hair);stroke-width:.8;stroke-linecap:round} svg.anim .lip{fill:none;stroke:#8a4a35;stroke-width:.5;stroke-linecap:round;stroke-opacity:.8}
 svg.anim .hl{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:1.2;stroke-linecap:round}
 svg.anim .mp-f{fill:var(--mus-pri)} svg.anim .ms-f{fill:var(--mus-sec)}
-svg.anim .def{fill:none;stroke:#7a6a5f;stroke-opacity:.55;stroke-width:.6;stroke-linecap:round}
+svg.anim .def{fill:none;stroke:var(--fig-def,#7a6a5f);stroke-opacity:.6;stroke-width:.6;stroke-linecap:round}
 svg.anim .hem,svg.anim .seam{fill:none;stroke:#000;stroke-opacity:.28;stroke-width:.7;stroke-linecap:round}
-svg.anim .sole{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:.7;stroke-linecap:round}
+svg.anim .sole{fill:none;stroke:#f4f6f8;stroke-opacity:.95;stroke-width:1.2;stroke-linecap:round}
 svg.anim .ear{fill:var(--fig-skin-far)} svg.anim .eye{fill:var(--fig-line)}
 svg.anim .shadow{fill:var(--fig-line);opacity:.13}
 svg.anim .rim{fill:none;stroke:#fff;stroke-opacity:.18;stroke-width:.7} svg.anim .rim-f{fill:#000;opacity:.2}
@@ -1212,8 +1213,8 @@ const ANIM = (() => {
 
   const P = {
     supino: { label: "Supino reto (barra)", side: 1,
-      a: { H: [20, 53], S: [29, 57], P: [56, 57], K: [69, 50], F: [74, 88], T: [80, 89], E: [30, 43], W: [31, 28] },
-      b: { E: [19, 65], W: [30, 52] },
+      a: { H: [20, 53], S: [29, 57], P: [56, 57], K: [69, 50], F: [74, 88], T: [80, 89], E: [31.5, 43.5], W: [34, 29] },
+      b: { E: [31, 66], W: [34, 49] },
       stat: `<rect x="16" y="60" width="48" height="4" rx="1" class="eq-f"/><line x1="22" y1="64" x2="22" y2="91" class="eq"/><line x1="58" y1="64" x2="58" y2="91" class="eq"/><line x1="24" y1="60" x2="24" y2="26" class="eq"/><line x1="24" y1="26" x2="29" y2="26" class="eq"/>`,
       props: p => plate(p.W),
       cues: ["Escápulas encaixadas e pés firmes no chão.", "Desça a barra controlando até a linha do peito.", "Empurre para cima sem travar totalmente os cotovelos."] },
@@ -1560,6 +1561,7 @@ const ANIM = (() => {
   let ACT = () => "";   // definida a cada quadro: ACT("peito") → "mp-f" | "ms-f" | ""
   const pick = (...ms) => { let r = ""; for (const m of ms) { const c = ACT(m); if (c === "mp-f") return c; if (c) r = c; } return r; };
   const mc = (base, ...ms) => pick(...ms) || base;
+  const msh = (d, ...ms) => { const c = pick(...ms); return c ? [d, c, 0] : ["", "fold", 1]; };   // músculo sob a regata: só aparece quando ativado
   function leg(P, K, F, T) {
     const m = lerp(P, K, 0.34), parts = [[cap(P, m, 5.1, 4.8), "sh"], [cap(m, K, 4.6, 3.3), mc("sk", "quadriceps", "posterior")], [cap(K, F, 3.2, 2.0), "sk"]];
     const sd = unit(sub(F, K)), sn = [-sd[1], sd[0]], toe = T ? sub(T, F) : [1, 0], back = (toe[0] * sn[0] + toe[1] * sn[1]) > 0 ? -1 : 1;
@@ -1594,7 +1596,9 @@ const ANIM = (() => {
     const hu = unit(add(u, back, front ? 0 : .55)), hn = [-hu[1], hu[0]];
     parts.push([`M${pt(add(H, hn, r + .3))}A${r + .3} ${r + .3} 0 0 0 ${pt(add(H, hn, -(r + .3)))}L${pt(add(add(H, hn, -r * .75), hu, -.8))}Q${pt(add(H, hu, 2))} ${pt(add(add(H, hn, r * .75), hu, -.8))}Z`, "hair"]);
     if (front) parts.push([circ(add(H, [-2, .6], 0), .65), "eye", 1], [circ(add(H, [2, .6], 0), .65), "eye", 1]);
-    else if (face) parts.push([circ(add(add(H, back, .9), u, -.4), 1.4), "ear", 1], [circ(add(add(H, face, 2.6), u, 1.1), .65), "eye", 1]);
+    else if (face) parts.push([circ(add(add(H, back, .9), u, -.4), 1.4), "ear", 1], [circ(add(add(H, face, 2.6), u, 1.1), .65), "eye", 1],
+      [`M${pt(add(add(H, face, 1.6), u, 2.4))}Q${pt(add(add(H, face, 2.7), u, 2.9))} ${pt(add(add(H, face, 3.7), u, 2.3))}`, "brow", 1],
+      [`M${pt(add(add(H, face, 3.4), u, -2.5))}L${pt(add(add(H, face, 4.4), u, -2.3))}`, "lip", 1]);
     return parts;
   }
   function faceDir(p) {
@@ -1608,14 +1612,16 @@ const ANIM = (() => {
     const ch = (n[0] * face[0] + n[1] * face[1]) > 0 ? 1 : -1;
     const at = (t, off) => add(lerp(p.S, p.P, t), n, ch * off);
     const torso = [
-      [cap(p.S, p.P, 6.0, 4.8), "sk"],
-      [cap(at(.1, 1.6), at(.38, 1.3), 4.9, 4.0), mc("sk", "peito")],                    // peitoral
-      [cap(at(.12, -1.6), at(.5, -1.4), 4.4, 3.4), mc("sk", "dorsal")],                  // dorsal / costas
-      [cap(at(.45, 2.6), at(.8, 2.4), 2.3, 2.2), mc("sk", "abdomen", "obliquos")],       // abdômen
-      [cap(at(.6, -2.4), at(.86, -2.4), 2.3, 2.4), mc("sk", "lombar")],                   // lombar
-      [cap(at(.78, -.6), p.P, 4.5, 5.4), mc("sh", "gluteo")],                            // glúteo / short
-      [`M${pt(at(.42, 3.6))}Q${pt(at(.4, 1.2))} ${pt(at(.16, -.2))}`, "def", 1],                             // linha inferior do peitoral
-      [`M${pt(at(.55, 3.4))}L${pt(at(.55, 1.6))}M${pt(at(.66, 3.3))}L${pt(at(.66, 1.6))}`, "def", 1],    // gomos
+      [cap(p.S, lerp(p.S, p.P, .3), 6.0, 5.6), "sk"],                                   // ombros / colo
+      [cap(at(.06, -.2), p.P, 6.1, 4.8), "shirt"],                                   // regata
+      [`M${pt(at(.02, 3.2))}Q${pt(at(.2, 1.4))} ${pt(at(.06, -1.8))}`, "sk"],            // decote
+      msh(cap(at(.12, 1.7), at(.38, 1.4), 4.7, 3.8), "peito"),                            // peitoral
+      msh(cap(at(.14, -1.6), at(.5, -1.4), 4.3, 3.3), "dorsal"),                          // dorsal / costas
+      msh(cap(at(.45, 2.6), at(.8, 2.4), 2.3, 2.2), "abdomen", "obliquos"),               // abdômen
+      msh(cap(at(.6, -2.4), at(.86, -2.4), 2.3, 2.4), "lombar"),                          // lombar
+      [cap(at(.8, -.6), p.P, 4.6, 5.5), mc("sh", "gluteo")],                             // glúteo / short
+      [`M${pt(at(.8, 3.4))}L${pt(at(.86, -3.6))}`, "fold", 1],                                                // barra da regata
+      [`M${pt(at(.5, 3.6))}Q${pt(at(.6, 1.8))} ${pt(at(.72, 3.2))}`, "fold", 1],                              // dobra do tecido
       shine(p.S, p.P, 5.4),
       ...headParts(p.H, p.S, face, false)];
     s += group(leg(p.P, p.K, p.F, p.T));
@@ -1637,12 +1643,13 @@ const ANIM = (() => {
     const absR = `M${f1(mid[0] - 3.2)},${f1(absTop[1])}L${f1(mid[0] + 3.2)},${f1(absTop[1])}L${f1(mid[0] + 2.8)},${f1(absBot[1])}L${f1(mid[0] - 2.8)},${f1(absBot[1])}Z`;
     const obl = sg => `M${f1(mid[0] + sg * 3.6)},${f1(absTop[1] + 1)}L${f1(mid[0] + sg * (sw * .42))},${f1(absTop[1] + 2)}L${f1(mid[0] + sg * (sw * .36))},${f1(absBot[1] - 1)}L${f1(mid[0] + sg * 3.2)},${f1(absBot[1])}Z`;
     const det = [
-      [pec(mid[0] - pw * .95), mc("sk", "peito"), 0], [pec(mid[0] + pw * .95), mc("sk", "peito"), 0],
-      [absR, mc("sk", "abdomen"), 0], [obl(-1), mc("sk", "obliquos"), 0], [obl(1), mc("sk", "obliquos"), 0],
+      [`M${f1(mid[0] - sw * .3)},${f1(p.N[1] + .6)}Q${f1(mid[0])},${f1(pecY - 1.2)} ${f1(mid[0] + sw * .3)},${f1(p.N[1] + .6)}Z`, "sk"],   // decote da regata
+      msh(pec(mid[0] - pw * .95), "peito"), msh(pec(mid[0] + pw * .95), "peito"),
+      msh(absR, "abdomen"), msh(obl(-1), "obliquos"), msh(obl(1), "obliquos"),
       ...(pick("dorsal") ? [-1, 1].map(sg => { const sh = sg < 0 ? (L < 0 ? p.Ls : p.Rs) : (L < 0 ? p.Rs : p.Ls), hp = sg < 0 ? (L < 0 ? p.Lp : p.Rp) : (L < 0 ? p.Rp : p.Lp);
         const a = lerp(sh, hp, .12), b = lerp(sh, hp, .62); return [`M${f1(a[0] + sg * 2.2)},${f1(a[1])}Q${f1(a[0] + sg * 3.4)},${f1(lerp(a, b, .5)[1])} ${f1(b[0] + sg * .2)},${f1(b[1])}L${f1(b[0] - sg * 1.8)},${f1(b[1] - 2)}Q${f1(a[0] - sg * .2)},${f1(lerp(a, b, .45)[1])} ${f1(a[0] - sg * .6)},${f1(a[1] + 1)}Z`, pick("dorsal"), 0]; }) : []),
-      [`M${f1(mid[0])},${f1(absTop[1])}V${f1(absBot[1])}M${f1(mid[0] - 3)},${f1(lerp(absTop, absBot, .33)[1])}h6M${f1(mid[0] - 2.9)},${f1(lerp(absTop, absBot, .66)[1])}h5.8`, "def", 1]];
-    s += group([[torso, "sk"], ...det, [shorts, mc("sh", "gluteo")], ...headParts(p.H, p.N, null, true)]);
+      [`M${f1(mid[0] - sw * .32)},${f1(absBot[1] - 1)}Q${f1(mid[0])},${f1(absBot[1] + .6)} ${f1(mid[0] + sw * .32)},${f1(absBot[1] - 1)}`, "fold", 1]];   // barra da regata
+    s += group([[torso, "shirt"], ...det, [shorts, mc("sh", "gluteo")], ...headParts(p.H, p.N, null, true)]);
     s += group(arm(p.Ls, p.Le, p.Lw)) + group(arm(p.Rs, p.Re, p.Rw));
     return s;
   }
