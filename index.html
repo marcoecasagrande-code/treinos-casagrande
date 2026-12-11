@@ -1900,7 +1900,7 @@ function lastFor(name, excludeId, antes) {
     const ex = (s.exercicios || []).find(e => ks.has(key(e.nome)));
     if (!ex) continue;
     const done = (ex.series || []).filter(x => x.feito);
-    if (done.length) return { unid: ex.unid || "kg", b: Math.max(0, ...done.map(x => +x.b || 0)), b2: Math.max(0, ...done.map(x => +x.b2 || 0)), data: s.data, carga: Math.max(...done.map(x => num(x.carga))), carga2: Math.max(...done.map(x => num(x.carga2))), reps: done.map(x => x.reps).join("/"), series: done };
+    if (done.length) return { inicio: s.inicio || s.data || "", unid: ex.unid || "kg", b: Math.max(0, ...done.map(x => +x.b || 0)), b2: Math.max(0, ...done.map(x => +x.b2 || 0)), data: s.data, carga: Math.max(...done.map(x => num(x.carga))), carga2: Math.max(...done.map(x => num(x.carga2))), reps: done.map(x => x.reps).join("/"), series: done };
   }
   return null;
 }
@@ -2918,13 +2918,20 @@ function renomearEx(exId) {   // nome novo vale no treino, na ficha e na bibliot
   app.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("h3[data-exnome]")) e.preventDefault(); });
   app.addEventListener("keydown", e => { if (e.target.id !== "ex-ren-in") return; if (e.key === "Enter") { e.preventDefault(); renomearEx(S.exEd); } else if (e.key === "Escape") { S.exEd = null; renderSession(S.draft); } });
 })();
+function cargaNaFicha(ex, x) {   // a carga mudada no treino passa a valer para os próximos, mesmo se o treino for apagado
+  const s = S.draft; if (!s || s.tipo === "tabata" || !x) return;
+  const f = fichaById(s.fichaId), fe = f && (f.exercicios || []).find(e => key(e.nome) === key(ex.nome)); if (!fe) return;
+  fe.carga = x.carga ?? ""; if (!solo()) fe.carga2 = x.carga2 ?? ""; fe.b = +x.b || 0; if (!solo()) fe.b2 = +x.b2 || 0; if (ex.unid) fe.unid = ex.unid;
+  fe.cargaEm = new Date().toISOString();
+  save(C("fichas"), f.id, JSON.parse(JSON.stringify(f)), 900);
+}
 function stepBtn(b) {   // + / − da carga (um toque = um passo; segurar 2 s acelera)
   const setEl = b.closest(".set"); if (!setEl || !S.draft || b.disabled) return;
   const ex = S.draft.exercicios.find(e => e.id === setEl.dataset.ex), x = ex && ex.series[+setEl.dataset.i]; if (!x) return;
   const k = b.dataset.k || "carga"; x[k] = String(Math.max(0, Math.round(num(x[k])) + num(b.dataset.step)));   // carga sempre inteira, começando em 0
   const ip = setEl.querySelector(`input[data-k="${k}"]`); if (ip) { ip.value = x[k]; ip.style.width = wCh(x[k]).slice(6); }
   const su = setEl.querySelector(`[data-u="${k}"]`); if (su) su.textContent = uCampo(ex, x[k]);
-  refreshStats(); saveDraft(700);
+  refreshStats(); saveDraft(700); cargaNaFicha(ex, x);
 }
 (() => { let t0 = null, iv = null, btn = null;
   const parar = () => { clearTimeout(t0); clearInterval(iv); t0 = iv = null; if (btn) btn.classList.remove("acel"); btn = null; };
@@ -3095,12 +3102,13 @@ function startSession(fid, mode) {
   }
   const s = { id: uid(), data: ymd(), inicio: new Date().toISOString(), concluida: false, fichaId: f.id, fichaNome: f.tipo === "tabata" ? f.nome + " · Musculação" : f.nome, letra: f.letra || "", cor: f.cor || "",
     exercicios: (f.exercicios || []).map(e => {
-      const last = lastFor(e.nome, null, e.antes);
+      const last0 = lastFor(e.nome, null, e.antes), fichaNova = e.cargaEm && (!last0 || e.cargaEm > last0.inicio);
+      const last = fichaNova ? null : last0;   // carga ajustada depois do último treino feito: vale a da ficha
       const reps = String(e.reps || "").split(/[-–\/]/)[0].trim() || "10";
       return { id: uid(), nome: e.nome, antes: e.antes || [], anim: e.anim || "", mus: e.mus || "", repsAlvo: e.reps, descanso: e.descanso || 60, obs: semCarga(e.obs), unid: e.unid || (last && last.unid) || (/\b\d+\s*B\b|placa|barra/i.test(e.obs || "") && !e.carga ? "barras" : "kg"),
         series: Array.from({ length: 3 }, (_, i) => {
           const lx = last && last.series[i];
-          return { carga: lx ? lx.carga : (last ? kg(last.carga) : (e.carga ?? "")), carga2: lx && lx.carga2 != null ? lx.carga2 : (last && last.carga2 ? kg(last.carga2) : (e.carga2 ?? "")), reps: lx ? lx.reps : reps, b: lx ? +lx.b || 0 : 0, b2: lx ? +lx.b2 || 0 : 0, feito: false };
+          return { carga: lx ? lx.carga : (last ? kg(last.carga) : (e.carga ?? "")), carga2: lx && lx.carga2 != null ? lx.carga2 : (last && last.carga2 ? kg(last.carga2) : (e.carga2 ?? "")), reps: lx ? lx.reps : (last0 && last0.series[i] ? last0.series[i].reps : reps), b: lx ? +lx.b || 0 : (fichaNova ? +e.b || 0 : 0), b2: lx ? +lx.b2 || 0 : (fichaNova ? +e.b2 || 0 : 0), feito: false };
         }) };
     }) };
   S.sessoes.unshift(s); S.draft = JSON.parse(JSON.stringify(s));
@@ -4180,7 +4188,7 @@ app.addEventListener("click", appClick = e => {
   const setEl = t.closest(".set");
   if (setEl && S.draft) {
     const ex = S.draft.exercicios.find(x => x.id === setEl.dataset.ex); const x = ex.series[+setEl.dataset.i];
-    if (d.bk) { const n = ((+x[d.bk] || 0) + 1) % 5; x[d.bk] = n; t.textContent = n + "b"; t.classList.toggle("on", !!n); t.setAttribute("aria-label", `Placas extras (b): ${n}. Toque para trocar`); return saveDraft(700); }   // 0 → 1b → 2b → 3b → 4b → 0
+    if (d.bk) { const n = ((+x[d.bk] || 0) + 1) % 5; x[d.bk] = n; t.textContent = n + "b"; t.classList.toggle("on", !!n); t.setAttribute("aria-label", `Placas extras (b): ${n}. Toque para trocar`); cargaNaFicha(ex, x); return saveDraft(700); }   // 0 → 1b → 2b → 3b → 4b → 0
     if (d.step) { if (S.stepHold) { S.stepHold = false; return; } return stepBtn(t); }
     if (d.rstep) { x.reps = String(Math.max(0, num(x.reps) + num(d.rstep))); setEl.querySelector('[data-k="reps"]').value = x.reps; refreshStats(); return saveDraft(700); }
     if ("toggle" in d) {
@@ -4285,7 +4293,7 @@ app.addEventListener("click", appClick = e => {
 });
 app.addEventListener("input", e => {
   const inp = e.target;
-  if (inp.dataset.k && S.draft) { const setEl = inp.closest(".set"); const ex = S.draft.exercicios.find(x => x.id === setEl.dataset.ex); if (/^carga/.test(inp.dataset.k) && /[^0-9]/.test(inp.value)) inp.value = inp.value.split(/[.,]/)[0].replace(/[^0-9]/g, ""); ex.series[+setEl.dataset.i][inp.dataset.k] = inp.value; const su = setEl.querySelector(`[data-u="${inp.dataset.k}"]`); if (su) su.textContent = inp.value === "" ? "" : uCampo(ex, inp.value); if (su) inp.style.width = `${inp.value.length + .6}ch`; refreshStats(); return saveDraft(900); }
+  if (inp.dataset.k && S.draft) { const setEl = inp.closest(".set"); const ex = S.draft.exercicios.find(x => x.id === setEl.dataset.ex); if (/^carga/.test(inp.dataset.k) && /[^0-9]/.test(inp.value)) inp.value = inp.value.split(/[.,]/)[0].replace(/[^0-9]/g, ""); ex.series[+setEl.dataset.i][inp.dataset.k] = inp.value; const su = setEl.querySelector(`[data-u="${inp.dataset.k}"]`); if (su) su.textContent = inp.value === "" ? "" : uCampo(ex, inp.value); if (su) inp.style.width = `${inp.value.length + .6}ch`; refreshStats(); if (/^carga/.test(inp.dataset.k)) cargaNaFicha(ex, ex.series[+setEl.dataset.i]); return saveDraft(900); }
   if (inp.id === "sess-obs" && S.draft) { S.draft.obs = inp.value; return saveDraft(1200); }
 });
 app.addEventListener("change", e => {
