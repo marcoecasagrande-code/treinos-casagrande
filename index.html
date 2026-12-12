@@ -2918,6 +2918,7 @@ function renomearEx(exId) {   // nome novo vale no treino, na ficha e na bibliot
   app.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("h3[data-exnome]")) e.preventDefault(); });
   app.addEventListener("keydown", e => { if (e.target.id !== "ex-ren-in") return; if (e.key === "Enter") { e.preventDefault(); renomearEx(S.exEd); } else if (e.key === "Escape") { S.exEd = null; renderSession(S.draft); } });
 })();
+const temCiclo = pe => S.perfil === "alice" || (S.perfil === "casal" && pe === "p2");   // Alice e Moema
 function cargaNaFicha(ex, x) {   // a carga mudada no treino passa a valer para os próximos, mesmo se o treino for apagado
   const s = S.draft; if (!s || s.tipo === "tabata" || !x) return;
   const f = fichaById(s.fichaId), fe = f && (f.exercicios || []).find(e => key(e.nome) === key(ex.nome)); if (!fe) return;
@@ -3614,7 +3615,7 @@ function renderMedidas() {
     <div class="stat"><small>Desde a anterior</small><b class="num dl">${delta(peso, ant ? val(ant.peso) : null, "kg") || "—"}</b><span class="num">${ant ? fmtData(ant.data) : ""}</span></div>
     <div class="stat"><small>IMC</small><b class="num">${imc ? kg(Math.round(imc * 10) / 10) : "—"}</b><span>${imc ? imcTxt : "informe a altura"}</span></div>
   </div>`}
-  ${(() => { if (S.perfil !== "alice") return ""; const ms = lista.map(m => m.menstr).filter(Boolean).sort(); if (!ms.length) return "";
+  ${(() => { if (!temCiclo(pe)) return ""; const ms = lista.map(m => m.menstr).filter(Boolean).sort(); if (!ms.length) return "";
     const u = ms[ms.length - 1], dias = Math.round((parseYmd(ymd()) - parseYmd(u)) / 864e5);
     return `<div class="card" style="padding:12px 16px;font-size:14px">Última menstruação: início <b class="num">${fmtData(u)}</b> <span class="muted">(há ${dias} dia${dias === 1 ? "" : "s"})</span></div>`; })()}
   ${metasCard(pe, lista)}
@@ -3646,7 +3647,7 @@ function renderMedForm() {
     <div class="grid2">${campo("abdome")}${campo("quadril")}</div>
     <div class="grid2">${campo("braco")}${campo("bracoT")}</div>
     <div class="grid2">${campo("antebraco")}${campo("coxa")}</div>
-    <div class="grid2">${campo("panturrilha")}${S.perfil === "alice" ? `<label class="f">Início da menstruação<input type="date" data-mf="menstr" value="${esc(f.menstr || "")}"></label>` : "<span></span>"}</div>
+    <div class="grid2">${campo("panturrilha")}${temCiclo(f.pessoa || S.medPessoa) ? `<label class="f">Início da menstruação<input type="date" data-mf="menstr" value="${esc(f.menstr || "")}"></label>` : "<span></span>"}</div>
     <label class="f">Observação<input data-mf="obs" value="${esc(f.obs || "")}" placeholder="Ex.: medido em jejum, de manhã"></label>
     <p class="muted" style="margin:0;font-size:12px">Preencha só o que mediu. Dica: meça sempre no mesmo horário e do mesmo lado do corpo.</p>
   </div>
@@ -4274,7 +4275,7 @@ app.addEventListener("click", appClick = e => {
       if (!MED.some(([k]) => val(f[k]) != null) && !f.menstr) return toast("Preencha pelo menos uma medida.");
       const doc = { pessoa: f.pessoa, data: f.data, obs: f.obs || "", criado: f.criado || new Date().toISOString() };
       for (const [k] of MED) doc[k] = val(f[k]) != null ? String(f[k]).replace(".", ",") : "";
-      if (S.perfil === "alice") doc.menstr = f.menstr || "";
+      if (temCiclo(f.pessoa || S.medPessoa)) doc.menstr = f.menstr || "";
       const id = f.id || uid(); doc.id = id;
       const i = (S.medidas || []).findIndex(x => x.id === id); if (i >= 0) S.medidas[i] = doc; else S.medidas = [...(S.medidas || []), doc];
       save(C("medidas"), id, doc); S.medForm = null; toast("Medição salva"); renderMedidas();
