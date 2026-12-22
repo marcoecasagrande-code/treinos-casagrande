@@ -207,6 +207,18 @@ label.f textarea{min-height:60px;resize:vertical}
 .chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
 .empty{text-align:center;padding:28px 16px;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+/* comemoração do fim do treino da Alice */
+#festa{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(40,24,70,.97),rgba(8,10,14,.99));animation:fsIn .35s ease-out;cursor:pointer;padding:24px}
+#festa canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#festa .fs-box{position:relative;text-align:center;max-width:420px;color:#fff;animation:fsPop .7s cubic-bezier(.2,1.6,.4,1) both .15s}
+#festa .fs-emo{font-size:72px;line-height:1;display:inline-block;animation:fsPula 1s ease-in-out infinite alternate}
+#festa h2{font:900 clamp(34px,9vw,54px)/1.05 var(--display,system-ui);margin:14px 0 8px;color:#ffd23f;text-shadow:0 3px 0 #b86b00,0 0 24px rgba(255,210,63,.45)}
+#festa .fs-msg{font-size:18px;line-height:1.45;margin:0 0 18px;color:#f3eefc}
+#festa .fs-num{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+#festa .fs-num span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;font-size:13px;color:#d9d2ea}
+#festa .fs-num b{display:block;font:800 22px/1.1 var(--display,system-ui);color:#fff}
+#festa small{color:#a99cc4;font-size:13px}
+@keyframes fsIn{from{opacity:0}} @keyframes fsPop{from{opacity:0;transform:scale(.6)}} @keyframes fsPula{to{transform:translateY(-10px) rotate(-8deg)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:calc(100% - 32px)}
 
 /* animações de execução */
@@ -3243,6 +3255,33 @@ function tabataSecs(f) { const n = (f.exercicios || []).length * vezesDe(f), w =
 const tabataMin = f => Math.round(tabataSecs(f) / 60);
 const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 let TB = null, tbInt = null, actx = null;
+const FESTA_FRASES = ["Mais um treino na conta. Constância é o seu superpoder!", "Você apareceu e fez acontecer. Isso é o que conta!", "Treino feito, energia lá em cima. Orgulho de você!",
+  "Cada treino te deixa mais forte. Hoje foi mais um tijolinho!", "Missão cumprida! Agora é descansar e se hidratar.", "Você é incrível. Treino concluído com estilo!"];
+function comemorar(s) {   // fim do treino da Alice: mensagem + confete + fanfarra
+  document.getElementById("festa")?.remove();
+  const { d } = totals(s), min = s.inicio && s.fim ? Math.max(1, Math.round((Date.parse(s.fim) - Date.parse(s.inicio)) / 60000)) : null;
+  const mes = (s.data || ymd()).slice(0, 7), noMes = S.sessoes.filter(x => x.concluida && (x.data || "").startsWith(mes)).length || 1;
+  const nomeMes = new Date((s.data || ymd()) + "T12:00").toLocaleDateString("pt-BR", { month: "long" });
+  const frase = FESTA_FRASES[Math.floor(Math.random() * FESTA_FRASES.length)];
+  const el = document.createElement("div"); el.id = "festa"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Treino concluído");
+  el.innerHTML = `<canvas></canvas><div class="fs-box"><div class="fs-emo">🏆</div><h2>Arrasou, Alice!</h2><p class="fs-msg">${frase}</p>
+    <div class="fs-num"><span><b>${d}</b>séries</span>${min ? `<span><b>${min}</b>minutos</span>` : ""}<span><b>${noMes}º</b>treino de ${nomeMes}</span></div><small>toque para fechar</small></div>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector("canvas"), cx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = () => cv.width = innerWidth * dpr, H = () => cv.height = innerHeight * dpr; W(); H();
+  const cores = ["#ffd23f", "#ff6fae", "#6fd3ff", "#8dff8a", "#b18cff", "#ff8a3d", "#fff"];
+  const ps = []; const solta = (x, n) => { for (let i = 0; i < n; i++) ps.push({ x: x * cv.width, y: cv.height * .55, vx: (Math.random() - .5) * 14 * dpr, vy: -(10 + Math.random() * 12) * dpr, r: (4 + Math.random() * 5) * dpr, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cores[i % cores.length], f: Math.random() < .3 }); };
+  solta(.2, 70); solta(.8, 70); setTimeout(() => solta(.5, 90), 450); setTimeout(() => { solta(.15, 50); solta(.85, 50); }, 1100);
+  let raf; const t0 = performance.now();
+  const pinta = t => { cx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of ps) { p.vy += .35 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c;
+      if (p.f) { cx.beginPath(); cx.arc(0, 0, p.r * .6, 0, 7); cx.fill(); } else cx.fillRect(-p.r, -p.r * .4, p.r * 2, p.r * .8); cx.restore(); }
+    if (t - t0 < 7000) raf = requestAnimationFrame(pinta); };
+  raf = requestAnimationFrame(pinta);
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? 420 : 140, .28), i * 130)); } catch {}
+  navigator.vibrate?.([60, 40, 60, 40, 160]);
+  const fecha = () => { cancelAnimationFrame(raf); el.remove(); }; el.addEventListener("click", fecha); setTimeout(fecha, 9000);
+}
 function beep(freq = 880, ms = 120, vol = .25) {
   // som suave: entra aos poucos (ataque), sustenta e some devagar (cauda), com um leve harmônico
   try { if (!actx) return; const t0 = actx.currentTime, at = .04, dur = Math.max(.18, ms / 1000) + .35, g = actx.createGain();
@@ -4266,7 +4305,7 @@ app.addEventListener("click", appClick = e => {
   if (d.delhistYes) { const [dono, id] = d.delhistYes.split(":"); if (dono === S.perfil) S.sessoes = S.sessoes.filter(s => s.id !== id); else S.histOutro = (S.histOutro || []).filter(s => s.id !== id); S.confirm = null; remove(d.col || C("sessoes"), id); toast("Treino excluído"); return renderHistorico(); }
   switch (d.act) {
     case "finish-next": { clearInterval(tbInt); TB = null; musicStop(); const s = S.draft; s.concluida = true; s.fim = new Date().toISOString(); s.obs = $("#sess-obs")?.value || ""; const i = S.sessoes.findIndex(x => x.id === s.id); if (i >= 0) S.sessoes[i] = JSON.parse(JSON.stringify(s)); save(C("sessoes"), s.id, s); S.draft = null; restEnd = 0; tickRest(); toast("Tabata salvo! Vamos ao próximo."); S.pick = null; return startSession(t.dataset.next, "tabata"); }
-    case "finish": { clearInterval(tbInt); TB = null; musicStop(); const s = S.draft; s.concluida = true; s.fim = new Date().toISOString(); s.obs = $("#sess-obs")?.value || ""; const i = S.sessoes.findIndex(x => x.id === s.id); if (i >= 0) S.sessoes[i] = JSON.parse(JSON.stringify(s)); save(C("sessoes"), s.id, s); S.draft = null; restEnd = 0; tickRest(); wake(false); toast("Treino concluído e salvo!"); S.openHist = s.id; irPara("historico"); return route(); }
+    case "finish": { clearInterval(tbInt); TB = null; musicStop(); const s = S.draft; s.concluida = true; s.fim = new Date().toISOString(); s.obs = $("#sess-obs")?.value || ""; const i = S.sessoes.findIndex(x => x.id === s.id); if (i >= 0) S.sessoes[i] = JSON.parse(JSON.stringify(s)); save(C("sessoes"), s.id, s); S.draft = null; restEnd = 0; tickRest(); wake(false); if (S.perfil === "alice") comemorar(s); else toast("Treino concluído e salvo!"); S.openHist = s.id; irPara("historico"); return route(); }
     case "tv-on": S.tv = true; try { localStorage.setItem("tvUnica", "1"); } catch {} renderSession(S.draft); if (matchMedia("(orientation:portrait)").matches) toast("Deite o celular para ver o treino todo numa tela só"); return;
     case "tv-edmode": S.tvEdMode = !S.tvEdMode; S.tvEd = null; return renderTv();
     case "tved-close": S.tvEd = null; return renderTv();
