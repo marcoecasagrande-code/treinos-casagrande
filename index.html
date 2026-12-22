@@ -3276,11 +3276,11 @@ function comemorar(s) {   // fim do treino da Alice: mensagem + confete + fanfar
   const pinta = t => { cx.clearRect(0, 0, cv.width, cv.height);
     for (const p of ps) { p.vy += .35 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c;
       if (p.f) { cx.beginPath(); cx.arc(0, 0, p.r * .6, 0, 7); cx.fill(); } else cx.fillRect(-p.r, -p.r * .4, p.r * 2, p.r * .8); cx.restore(); }
-    if (t - t0 < 7000) raf = requestAnimationFrame(pinta); };
+    if (t - t0 < 3000) raf = requestAnimationFrame(pinta); };
   raf = requestAnimationFrame(pinta);
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? 420 : 140, .28), i * 130)); } catch {}
   navigator.vibrate?.([60, 40, 60, 40, 160]);
-  const fecha = () => { cancelAnimationFrame(raf); el.remove(); }; el.addEventListener("click", fecha); setTimeout(fecha, 9000);
+  const fecha = () => { cancelAnimationFrame(raf); el.remove(); }; el.addEventListener("click", fecha); setTimeout(fecha, 3000);
 }
 function beep(freq = 880, ms = 120, vol = .25) {
   // som suave: entra aos poucos (ataque), sustenta e some devagar (cauda), com um leve harmônico
