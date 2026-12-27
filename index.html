@@ -2274,7 +2274,10 @@ function tickSfRel() {
   for (const [key, r] of sfRel) {
     const left = Math.max(0, Math.ceil((r.end - agora) / 1000));
     if (left >= 1 && left <= 3 && r.bip !== left) { r.bip = left; beep(880, 120, .32); }
-    if (left <= 0) { beep(1175, 450, .36); sfRel.delete(key); continue; }
+    if (left <= 0) { beep(1175, 450, .36); sfRel.delete(key);   // tempo acabou: já marca como feito
+      const [p, k] = key.split("|"), v = S.sf && S.sf.fichas && S.sf.fichas[p] && S.sf.fichas[p][k];
+      if (v && !v.feito) { v.feito = true; sfSave(); if (S.view === "domingo") renderDomingo(); }
+      continue; }
     const fr = Math.max(0, Math.min(1, 1 - (r.end - agora) / (r.total * 1000)));
     document.querySelectorAll(`[data-sffeito="${CSS.escape(key)}"]`).forEach(c => {
       let k = c.querySelector(":scope > .sfclock"); if (!k) { k = document.createElement("span"); k.className = "sfclock"; c.appendChild(k); }
