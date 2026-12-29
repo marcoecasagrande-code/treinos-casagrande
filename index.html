@@ -831,7 +831,21 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .em-opt .pav{width:52px;height:52px}
 .em-opt[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--surface)}
 @media (orientation:landscape) and (min-width:640px){.em-pick{grid-column:1/-1}}
-.perfil-baixo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.perfil-baixo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px}
+.die-dia{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px} .die-dia b{text-transform:capitalize;font-size:15px}
+.die-tot{display:grid;gap:12px} .die-kcal b{font:800 38px/1 var(--display);color:var(--accent)} .die-kcal small{display:block;color:var(--muted);margin-top:4px}
+.die-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .die-macros>div{display:grid;gap:3px} .die-macros span{font-size:12px;color:var(--muted)} .die-macros span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
+.die-macros b{font-size:17px} .die-macros small{font-size:11px;color:var(--muted)} .die-macros .bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden} .die-macros .bar i{display:block;height:100%}
+@media (max-width:420px){.die-macros{grid-template-columns:1fr 1fr}}
+.die-sem{width:100%;max-width:420px;height:auto} .die-sem rect{fill:var(--line)} .die-sem rect.on{fill:var(--accent)} .die-sem text{fill:var(--muted);font-size:10px} .die-sem text.v{font-size:9px}
+.die-ref{display:grid;gap:8px} .die-it{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)} .die-it small{display:block;font-size:12px}
+.die-del{min-width:34px} .die-add{display:flex;gap:8px;flex-wrap:wrap}
+.die-form{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:10px} .die-res{display:grid;gap:4px;max-height:300px;overflow:auto}
+.die-res button{text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);cursor:pointer} .die-res small{display:block;color:var(--muted);font-size:12px}
+.die-gram{display:grid;gap:8px} .die-chips{display:flex;gap:6px;flex-wrap:wrap} .die-prev{font-size:14px} .die-prev b{color:var(--accent)}
+.die-fit{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)} .die-fit small{display:block;font-size:12px}
+.die-g{display:flex;align-items:center;gap:4px} .die-g input{width:64px;text-align:right} .die-g i{font-style:normal;color:var(--muted);font-size:12px}
+.die-load{padding:14px;border-radius:10px;background:var(--surface-2);animation:rcPulse 1s ease-in-out infinite alternate} .die-erro{color:var(--danger);margin:0}
 .perfil-atalho{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .perfil-atalho svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.perfil-atalho.on{border-color:var(--accent);background:var(--accent-soft)}
 .perfil-med{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:center;margin:4px 0 24px;padding:12px;border:1px solid var(--accent);border-radius:14px;background:var(--surface)}
@@ -2733,7 +2747,7 @@ function route() {
   let h = S.forceView || (location.hash || "#treino").slice(1); S.forceView = null;
   if (S.viewTrava && Date.now() < S.viewTrava.ate && h !== S.viewTrava.v && !S.navClick) h = S.viewTrava.v;   // ignora um reset de endereço feito pelo visualizador
   S.navClick = false;
-  const novo = ["treino", "fichas", "historico", "medidas", "domingo", "corrida"].includes(h) ? h : "treino";
+  const novo = ["treino", "fichas", "historico", "medidas", "dieta", "domingo", "corrida"].includes(h) ? h : "treino";
   if (S.view && novo !== S.view) { if (S.voltando) S.voltando = false; else { S.navPilha = [...(S.navPilha || []), S.view].slice(-20); } }
   S.view = novo;
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === S.view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -2745,6 +2759,7 @@ function voltar() {   // seta ← do cabeçalho: fecha a tela aberta por cima; s
   if (!$("#lib").hidden) { $("#lib").hidden = true; return; }
   if (S.view === "fichas" && S.editing) { S.editing = null; S.confirm = null; return render(); }
   if (S.view === "medidas" && S.medForm) { S.medForm = null; return render(); }
+  if (S.view === "dieta" && S.dieForm) { S.dieForm = null; return render(); }
   if (S.view === "corrida" && (S.corForm || S.corSetup)) { S.corForm = null; S.corSetup = null; return render(); }
   if (S.view === "treino" && !activeSession() && S.pick) { S.pick = null; S.pickDia = null; S.confirm = null; return render(); }
   const p = S.navPilha || [];
@@ -2763,6 +2778,7 @@ function render() {
   if (S.view === "treino") renderTreino();
   else if (S.view === "fichas") renderFichas();
   else if (S.view === "medidas") renderMedidas();
+  else if (S.view === "dieta") renderDieta();
   else if (S.view === "domingo") renderDomingo();
   else if (S.view === "corrida") renderCorrida();
   else renderHistorico();
@@ -3649,6 +3665,147 @@ function metasCard(pe, lista) {
     <button class="btn small ${linhas ? "ghost" : "primary"}" data-act="meta-editar">${linhas ? "Editar" : "+ Definir"}</button></div>
     ${linhas || `<p class="muted" style="margin:0;font-size:13px">Se quiser, defina um objetivo para peso, cintura ou qualquer medida. O app mostra quanto falta e a linha do objetivo no gráfico.</p>`}</section>`;
 }
+/* ---------- Dieta: diário de alimentação por pessoa (TACO + foto pelo Claude) ---------- */
+const DIETA_API = "https://dieta-casagrande.marcoecasagrande.workers.dev";   // serviço da foto (Cloudflare Worker com a chave do Claude)
+const DIE_REF = [["cafe", "Café da manhã", "☕"], ["almoco", "Almoço", "🍽️"], ["lanche", "Lanche", "🍎"], ["jantar", "Jantar", "🌙"], ["extra", "Outros", "🥤"]];
+const DIE_NUT = [["kcal", "Calorias", "kcal"], ["p", "Proteína", "g"], ["c", "Carboidrato", "g"], ["gd", "Gordura", "g"], ["fib", "Fibra", "g"]];
+let TACO = null, tacoP = null;
+function tacoCarregar() {
+  if (TACO || tacoP) return tacoP;
+  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], k: normTxt(a[0]) })); if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
+  return tacoP;
+}
+const dieR1 = v => Math.round(v * 10) / 10;
+function dieCalc(a, g) { const f = g / 100; return { kcal: Math.round(a.kcal * f), p: dieR1(a.p * f), c: dieR1(a.c * f), gd: dieR1(a.gd * f), fib: dieR1(a.fib * f) }; }
+function dieBusca(q) {
+  if (!TACO) return [];
+  const SIN = { branco: "tipo 1", grelhado: "grelhad", grelhada: "grelhad", cozido: "cozid", cozida: "cozid", frito: "frit", frita: "frit", assado: "assad", assada: "assad", cru: "cru", crua: "cru", integral: "integral", carne: "carne", bife: "bovino", file: "file", pao: "pao", suco: "suco", refri: "refrigerante", cafe: "cafe", leite: "leite", queijo: "queijo", ovo: "ovo", ovos: "ovo" };
+  const ps = normTxt(q).split(/[\s,]+/).filter(w => w.length > 1 && !["de", "da", "do", "com", "e"].includes(w)).map(w => SIN[w] || w.replace(/s$/, "")); if (!ps.length) return [];
+  return TACO.map(a => ({ a, n: ps.filter(p => a.k.includes(p)).length })).filter(x => a1(x)).sort((x, y) => y.n - x.n || (cru(x.a) - cru(y.a)) || (x.a.k.startsWith(ps[0]) ? 0 : 1) - (y.a.k.startsWith(ps[0]) ? 0 : 1) || x.a.n.length - y.a.n.length).slice(0, 25).map(x => x.a);
+  function cru(a) { return ps.includes("cru") ? 0 : /\bcru(a)?\b/.test(a.k) ? 1 : 0; }
+  function a1(x) { return x.a.k.includes(ps[0]) && x.n >= Math.min(ps.length, Math.max(1, ps.length - 1)); }
+}
+const dieDe = (pe, dia) => (S.dieta || []).filter(x => (solo() || (x.pessoa || "p1") === pe) && x.data === dia);
+const dieSoma = l => l.reduce((t, x) => { for (const [k] of DIE_NUT) t[k] += +x[k] || 0; return t; }, { kcal: 0, p: 0, c: 0, gd: 0, fib: 0 });
+const dieFmt = (k, v) => k === "kcal" ? Math.round(v).toLocaleString("pt-BR") : dieR1(v).toLocaleString("pt-BR");
+function dieDia(off) { const d = parseYmd(S.dieData || ymd()); d.setDate(d.getDate() + off); return ymd(d); }
+function dieSemana(pe) {   // calorias dos últimos 7 dias até o dia escolhido
+  const fim = parseYmd(S.dieData || ymd()), dias = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(fim); d.setDate(d.getDate() - i); const k = ymd(d); dias.push({ k, t: dieSoma(dieDe(pe, k)) }); }
+  const mx = Math.max(1, ...dias.map(x => x.t.kcal)), W = 300, H = 92, T = 14, bw = 30, gap = (W - bw * 7) / 6;
+  return `<svg viewBox="0 ${-T} ${W} ${H + 18 + T}" class="die-sem" role="img" aria-label="Calorias dos últimos 7 dias">${dias.map((x, i) => { const h = x.t.kcal ? Math.max(3, x.t.kcal / mx * H) : 0, xx = i * (bw + gap), hoje = x.k === (S.dieData || ymd());
+    return `<rect x="${xx}" y="${H - h}" width="${bw}" height="${h}" rx="5" class="${hoje ? "on" : ""}"/>${x.t.kcal ? `<text x="${xx + bw / 2}" y="${H - h - 4}" text-anchor="middle" class="v">${Math.round(x.t.kcal)}</text>` : ""}<text x="${xx + bw / 2}" y="${H + 14}" text-anchor="middle" class="d">${"DSTQQSS"[parseYmd(x.k).getDay()]}</text>`; }).join("")}</svg>`;
+}
+function renderDieta() {
+  tacoCarregar();
+  const pessoas = solo() ? ["p1"] : ["p1", "p2"];
+  if (!pessoas.includes(S.diePessoa)) S.diePessoa = "p1";
+  const pe = S.diePessoa, dia = S.dieData || (S.dieData = ymd()), itens = dieDe(pe, dia), tot = dieSoma(itens);
+  const macroK = tot.p * 4 + tot.c * 4 + tot.gd * 9;
+  const pct = k => macroK ? Math.round((k === "gd" ? tot.gd * 9 : tot[k] * 4) / macroK * 100) : 0;
+  const nomeP = solo() ? "Alice" : nm(pe);
+  const F = S.dieForm;
+  app.innerHTML = bannerHtml() + `
+  <div class="row between wrap"><div><div class="eyebrow">Alimentação do dia</div><h2>Dieta</h2></div></div>
+  ${pessoas.length > 1 ? `<div class="seg" role="group" aria-label="Pessoa">${pessoas.map(p => `<button data-diep="${p}" aria-pressed="${pe === p}">${nm(p)}</button>`).join("")}</div>` : ""}
+  <div class="die-dia"><button class="btn small" data-diedia="-1" aria-label="Dia anterior">‹</button><b>${dia === ymd() ? "Hoje" : sfData(dia)}</b><button class="btn small" data-diedia="1" aria-label="Próximo dia" ${dia >= ymd() ? "disabled" : ""}>›</button></div>
+  <section class="card die-tot">
+    <div class="die-kcal"><b class="num">${dieFmt("kcal", tot.kcal)}</b><small>kcal de ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
+    <div class="die-macros">${[["p", "Proteína", "#6fd3ff"], ["c", "Carboidrato", "#ffd23f"], ["gd", "Gordura", "#ff8a6b"]].map(([k, l, cor]) => `<div><span style="--c:${cor}">${l}</span><b class="num">${dieFmt(k, tot[k])} g</b><i class="bar"><i style="width:${pct(k)}%;background:${cor}"></i></i><small class="num">${pct(k)}% das kcal</small></div>`).join("")}
+      <div><span style="--c:#8dff8a">Fibra</span><b class="num">${dieFmt("fib", tot.fib)} g</b></div></div>
+    ${dieSemana(pe)}
+  </section>
+  ${DIE_REF.map(([r, nome, ic]) => { const l = itens.filter(x => (x.ref || "extra") === r), s = dieSoma(l), aberto = F && F.ref === r;
+    return `<section class="card die-ref"><div class="row between"><b>${ic} ${nome}</b><span class="muted num">${l.length ? dieFmt("kcal", s.kcal) + " kcal" : ""}</span></div>
+    ${l.map(x => `<div class="die-it"><div><b>${esc(x.nome)}</b><small class="muted num">${x.g ? kg(x.g) + " g · " : ""}P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}${x.fonte === "foto" ? " · 📷" : ""}</small></div><b class="num">${dieFmt("kcal", x.kcal)}</b><button class="btn small die-del ${S.dieDel === x.id ? "danger" : ""}" data-diedel="${x.id}" aria-label="Excluir ${esc(x.nome)}">${S.dieDel === x.id ? "Excluir?" : "×"}</button></div>`).join("")}
+    ${aberto ? dieFormHtml(F) : `<div class="die-add"><button class="btn small" data-dieadd="${r}">+ Alimento</button><button class="btn small" data-diefoto="${r}" ${DIETA_API ? "" : "disabled title=\"Foto ainda não ligada\""}>📷 Foto do prato</button><button class="btn small" data-dierot="${r}" ${DIETA_API ? "" : "disabled"}>🏷️ Rótulo</button></div>`}
+    </section>`; }).join("")}
+  <p class="muted" style="font-size:12px;margin:4px 2px 30px">Valores da tabela TACO (Unicamp), por porção informada. Pela foto, a quantidade é uma estimativa do Claude: confira antes de salvar.</p>
+  <input type="file" accept="image/*" capture="environment" id="die-file" hidden>`;
+  if (F && F.foco) requestAnimationFrame(() => { const i = document.getElementById("die-q"); if (i) { i.focus(); const v = i.value; i.value = ""; i.value = v; } });
+}
+function dieFormHtml(F) {
+  if (F.modo === "foto") {
+    if (F.carregando) return `<div class="die-form"><div class="die-load">📷 ${F.rot ? "Lendo o rótulo" : "Analisando o prato"}… pode levar uns segundos.</div><button class="btn small" data-dieact="x">Cancelar</button></div>`;
+    if (F.erro) return `<div class="die-form"><p class="die-erro">${esc(F.erro)}</p><div class="die-add"><button class="btn small" data-dieact="x">Fechar</button><button class="btn small" data-diefoto="${F.ref}">Tentar outra foto</button></div></div>`;
+    const sel = F.itens.filter(x => x.on), s = dieSoma(sel);
+    return `<div class="die-form"><div class="eyebrow">${F.rot ? "Rótulo lido" : "O que o Claude viu na foto"}</div>${F.obs ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">${esc(F.obs)}</p>` : ""}
+      ${F.itens.map((x, i) => `<label class="die-fit"><input type="checkbox" data-diefi="${i}" ${x.on ? "checked" : ""}><span><b>${esc(x.nome)}</b><small class="muted num">${dieFmt("kcal", x.kcal)} kcal · P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}</small></span><span class="die-g"><input inputmode="decimal" data-diefg="${i}" value="${x.g ? kg(x.g) : ""}" aria-label="Gramas de ${esc(x.nome)}"><i>${x.unid || "g"}</i></span></label>`).join("")}
+      <div class="row between" style="margin-top:8px"><span class="muted num">Total: ${dieFmt("kcal", s.kcal)} kcal</span><div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small primary" data-dieact="fotook" ${sel.length ? "" : "disabled"}>Salvar ${sel.length}</button></div></div></div>`;
+  }
+  if (F.modo === "livre") return `<div class="die-form"><div class="eyebrow">Cadastro manual</div>
+    <label class="f">Alimento<input id="die-ln" value="${esc(F.nome || "")}" placeholder="ex.: marmita do restaurante"></label>
+    <div class="grid2">${DIE_NUT.map(([k, l, u]) => `<label class="f">${l} (${u})<input inputmode="decimal" data-dielv="${k}" value="${esc(F[k] ?? "")}"></label>`).join("")}<label class="f">Quantidade (g)<input inputmode="decimal" data-dielv="g" value="${esc(F.g ?? "")}"></label></div>
+    <div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small primary" data-dieact="livreok">Salvar</button></div></div>`;
+  const a = F.sel != null && TACO ? TACO[F.sel] : null, g = num(F.g) || 0, v = a && g ? dieCalc(a, g) : null;
+  if (a) return `<div class="die-form"><div class="eyebrow">${esc(a.cat)}</div><b>${esc(a.n)}</b>
+    <div class="die-gram"><label class="f">Quantidade (g)<input id="die-g" inputmode="decimal" value="${esc(F.g || "")}"></label><div class="die-chips">${[50, 100, 150, 200, 300].map(n => `<button class="btn small" data-dieg="${n}">${n} g</button>`).join("")}</div></div>
+    <div class="die-prev num">${v ? `<b>${v.kcal} kcal</b> · P ${dieFmt("p", v.p)} g · C ${dieFmt("c", v.c)} g · G ${dieFmt("gd", v.gd)} g · fibra ${dieFmt("fib", v.fib)} g` : "Informe a quantidade em gramas"}</div>
+    <div class="die-add"><button class="btn small" data-dieact="volta">‹ Trocar</button><button class="btn small primary" data-dieact="ok" ${v ? "" : "disabled"}>Salvar</button></div></div>`;
+  const res = dieBusca(F.q || "");
+  return `<div class="die-form"><label class="f">Buscar alimento<input id="die-q" value="${esc(F.q || "")}" placeholder="ex.: arroz, frango grelhado, banana" autocomplete="off"></label>
+    ${!TACO ? `<p class="muted">Carregando a tabela de alimentos…</p>` : F.q && !res.length ? `<p class="muted" style="font-size:13px">Nada na tabela com “${esc(F.q)}”. Tente outra palavra ou cadastre à mão.</p>` : ""}
+    <div class="die-res">${res.map(a => `<button data-diesel="${TACO.indexOf(a)}"><b>${esc(a.n)}</b><small class="num">${a.kcal} kcal · P ${a.p} · C ${a.c} · G ${a.gd} /100 g</small></button>`).join("")}</div>
+    <div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small" data-dieact="livre">Cadastrar à mão</button></div></div>`;
+}
+function dieSalvar(v) {
+  const id = uid(), doc = { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: S.dieForm?.ref || "extra", criado: new Date().toISOString(), ...v };
+  S.dieta = [...(S.dieta || []), { ...doc, id }]; save(C("dieta"), id, doc);
+}
+async function dieFotoEnviar(file, ref, rot) {
+  S.dieForm = { ref, modo: "foto", rot, carregando: true }; renderDieta();
+  try {
+    const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
+    const m = 1280, s = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const b64 = cv.toDataURL("image/jpeg", .82).split(",")[1];
+    const u = window.firebase && firebase.auth().currentUser; if (!u) throw new Error("Entre com sua conta para usar a foto.");
+    const tok = await u.getIdToken();
+    const r = await fetch(DIETA_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ imagem: b64, modo: rot ? "rotulo" : "prato" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || "O serviço da foto não respondeu. Tente de novo.");
+    const itens = (j.itens || []).map(x => ({ nome: String(x.nome || "Alimento"), g: +x.g || 0, kcal: +x.kcal || 0, p: +x.p || 0, c: +x.c || 0, gd: +x.gd || 0, fib: +x.fib || 0, on: true }));
+    if (!itens.length) throw new Error(j.obs || "Não reconheci alimentos nesta foto. Tente com mais luz e o prato inteiro aparecendo.");
+    for (const x of itens) x.base = { g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib };
+    S.dieForm = { ref, modo: "foto", rot, itens, obs: j.obs || "" };
+  } catch (e) { S.dieForm = { ref, modo: "foto", rot, erro: e.message || "Não deu para analisar a foto." }; }
+  if (S.view === "dieta") renderDieta();
+}
+function dieClick(t, d) {
+  if (d.diep) { S.diePessoa = d.diep; S.dieForm = null; renderDieta(); return true; }
+  if (d.diedia) { S.dieData = dieDia(+d.diedia); S.dieForm = null; renderDieta(); return true; }
+  if (d.dieadd) { S.dieForm = { ref: d.dieadd, q: "", foco: true }; S.dieDel = null; renderDieta(); return true; }
+  if (d.diefoto || d.dierot) { const ref = d.diefoto || d.dierot, f = document.getElementById("die-file"); S.dieFotoRef = { ref, rot: !!d.dierot }; if (f) { f.value = ""; f.click(); } return true; }
+  if (d.diesel) { S.dieForm = { ...S.dieForm, sel: +d.diesel, g: S.dieForm.g || "100", foco: false }; renderDieta(); requestAnimationFrame(() => document.getElementById("die-g")?.select()); return true; }
+  if (d.dieg) { S.dieForm.g = d.dieg; renderDieta(); return true; }
+  if (d.diedel) { if (S.dieDel === d.diedel) { const id = d.diedel; S.dieDel = null; S.dieta = (S.dieta || []).filter(x => x.id !== id); remove(C("dieta"), id); toast("Alimento excluído"); } else { S.dieDel = d.diedel; clearTimeout(S.dieDelT); S.dieDelT = setTimeout(() => { S.dieDel = null; if (S.view === "dieta") renderDieta(); }, 4000); } renderDieta(); return true; }
+  const a = d.dieact; if (!a) return false;
+  const F = S.dieForm;
+  if (a === "x") S.dieForm = null;
+  else if (a === "volta") { F.sel = null; F.foco = true; }
+  else if (a === "livre") S.dieForm = { ref: F.ref, modo: "livre", nome: F.q || "" };
+  else if (a === "ok") { const x = TACO[F.sel], g = num(F.g); if (x && g) { dieSalvar({ nome: x.n, g, ...dieCalc(x, g), fonte: "taco" }); toast("Adicionado"); S.dieForm = null; } }
+  else if (a === "livreok") { const v = { nome: (F.nome || "").trim() || "Alimento", g: num(F.g) || 0 }; for (const [k] of DIE_NUT) v[k] = num(F[k]) || 0; if (!v.kcal && !v.p && !v.c && !v.gd) { toast("Preencha pelo menos as calorias"); return true; } dieSalvar({ ...v, fonte: "manual" }); toast("Adicionado"); S.dieForm = null; }
+  else if (a === "fotook") { const sel = F.itens.filter(x => x.on); sel.forEach(x => dieSalvar({ nome: x.nome, g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib, fonte: "foto" })); toast(sel.length + " alimento(s) adicionado(s)"); S.dieForm = null; }
+  renderDieta(); return true;
+}
+app.addEventListener("input", e => {
+  if (S.view !== "dieta" || !S.dieForm) return; const t = e.target, F = S.dieForm;
+  if (t.id === "die-q") { F.q = t.value; F.foco = true; clearTimeout(S.dieQT); S.dieQT = setTimeout(renderDieta, 180); return; }
+  if (t.id === "die-g") { F.g = t.value; const a = TACO && TACO[F.sel], g = num(t.value), p = document.querySelector(".die-prev"), ok = document.querySelector('[data-dieact="ok"]');
+    if (p) { const v = a && g ? dieCalc(a, g) : null; p.innerHTML = v ? `<b>${v.kcal} kcal</b> · P ${dieFmt("p", v.p)} g · C ${dieFmt("c", v.c)} g · G ${dieFmt("gd", v.gd)} g · fibra ${dieFmt("fib", v.fib)} g` : "Informe a quantidade em gramas"; }
+    if (ok) ok.disabled = !(a && g); return; }
+  if (t.id === "die-ln") { F.nome = t.value; return; }
+  if (t.dataset.dielv) { F[t.dataset.dielv] = t.value; return; }
+  if (t.dataset.diefg != null && F.itens) { const x = F.itens[+t.dataset.diefg], g = num(t.value);   // mudar os gramas recalcula na proporção
+    if (x && x.base && x.base.g && g) { const f = g / x.base.g; x.g = g; x.kcal = Math.round(x.base.kcal * f); for (const k of ["p", "c", "gd", "fib"]) x[k] = dieR1(x.base[k] * f); }
+    clearTimeout(S.dieQT); S.dieQT = setTimeout(() => { renderDieta(); const i = document.querySelector(`[data-diefg="${t.dataset.diefg}"]`); if (i) { i.focus(); const v = i.value; i.value = ""; i.value = v; } }, 700); }
+});
+app.addEventListener("change", e => {
+  if (S.view !== "dieta") return; const t = e.target;
+  if (t.id === "die-file" && t.files && t.files[0] && S.dieFotoRef) { const { ref, rot } = S.dieFotoRef; dieFotoEnviar(t.files[0], ref, rot); return; }
+  if (t.dataset.diefi != null && S.dieForm?.itens) { S.dieForm.itens[+t.dataset.diefi].on = t.checked; renderDieta(); }
+});
 function renderMedidas() {
   const pessoas = solo() ? ["p1"] : ["p1", "p2"];
   if (!pessoas.includes(S.medPessoa)) S.medPessoa = "p1";
@@ -4187,6 +4344,7 @@ app.addEventListener("click", appClick = e => {
   const d = t.dataset;
   if (S.view === "domingo" && sfClick(t, d)) return;
   if (S.view === "corrida" && corClick(t, d)) return;
+  if (S.view === "dieta" && dieClick(t, d)) return;
   if (d.demo) return openDemo(d.demo, d.nome, d.mus);
   if (d.act === "tb-voz-menu") { S.vozMenu = !S.vozMenu; S.musMenu = false; return renderTabata(S.draft); }
   if (d.act === "tb-mus-menu") { S.musMenu = !S.musMenu; S.vozMenu = false; return renderTabata(S.draft); }
@@ -4765,7 +4923,9 @@ function showPerfil() {
     <div class="perfil-baixo">
       <button class="perfil-atalho" data-pa="historico"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:1.4"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="#ffc93c" fill-opacity=".0"/><rect x="3.5" y="5" width="17" height="4.5" rx="3" fill="#ffc93c" fill-opacity=".25" stroke="none"/><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.8 14.6l2.2 2.2 4.4-4.4"/></svg>Histórico</button>
       <button class="perfil-atalho ${S.medEscolha ? "on" : ""}" data-pa="medidas" aria-expanded="${!!S.medEscolha}"><svg viewBox="80 128 430 430" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:15;stroke-linejoin:round;stroke-linecap:round"><path d="M104 262 C102 215 130 175 175 172 C230 168 260 205 315 205 C360 205 400 180 430 150 L432 222 C402 250 365 262 318 262 C262 262 232 230 178 230 C140 232 112 245 104 262 Z" fill="#f7b98a"/><path d="M104 262 C108 300 160 312 220 318 C290 324 330 300 380 300 C430 300 470 320 488 352 L490 420 C470 395 440 380 395 380 C340 380 300 400 230 395 C160 390 110 355 104 262 Z" fill="#fbf7f2"/><path d="M488 352 C495 420 470 465 420 470 C360 475 320 440 270 440 C230 440 200 450 178 462 L178 535 C205 520 235 510 272 512 C330 515 365 540 420 540 C470 540 492 490 490 420 Z" fill="#f7b98a"/><path d="M412 165 L430 150 L432 222 L413 235 Z" fill="#cfd3da" stroke-width="10"/><path d="M178 462 L196 454 L196 527 L178 535 Z" fill="#cfd3da" stroke-width="10"/><path d="M150 175v38M195 170v28M240 177v38M285 195v28M330 205v38M375 196v28" stroke-width="12" stroke="#7a3d14"/><path d="M225 446v38M270 440v28M315 449v38M360 466v28M405 471v38M450 462v28" stroke-width="12" stroke="#7a3d14"/><path d="M180 335v24M240 340v30M300 334v24M360 304v30M420 305v24" stroke-width="10" stroke="#7a3d14" opacity=".3"/></svg>Medidas</button>
+      <button class="perfil-atalho ${S.dieEscolha ? "on" : ""}" data-pa="dieta" aria-expanded="${!!S.dieEscolha}"><span aria-hidden="true" style="font-size:20px;line-height:1">🥗</span>Dieta</button>
     </div>
+    ${S.dieEscolha ? `<div class="perfil-med" role="group" aria-label="Dieta de quem?"><small class="muted">Dieta de quem?</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pdie="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
     ${S.medEscolha ? `<div class="perfil-med" role="group" aria-label="Medidas de quem?"><small class="muted">Medidas de quem?</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pmed="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
     </div>`;
   el.hidden = false; enfeitarNatal();
@@ -4801,7 +4961,13 @@ $("#perfil").addEventListener("click", e => {
   if (bk && S.bikeForm) { const F = S.bikeForm; F.km = $("#bike-km")?.value ?? F.km; F.data = $("#bike-data")?.value || F.data;
     if (bk.dataset.bkq) F.quem = [bk.dataset.bkq];   // só uma pessoa por vez
     if (bk.dataset.bkm) F.km = bk.dataset.bkm; if (bk.dataset.bki) F.int = bk.dataset.bki; return showPerfil(); }
-  if (pa && pa.dataset.pa === "medidas") { S.medEscolha = !S.medEscolha; showPerfil(); if (S.medEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
+  if (pa && pa.dataset.pa === "dieta") { S.dieEscolha = !S.dieEscolha; S.medEscolha = false; showPerfil(); if (S.dieEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
+  const pdi = e.target.closest("[data-pdie]");
+  if (pdi) { const q = pdi.dataset.pdie, novo = q === "alice" ? "alice" : "casal", mudou = novo !== S.perfil;
+    S.dieEscolha = false; S.perfil = novo; try { localStorage.setItem("perfil", novo); } catch {}
+    $("#perfil").hidden = true; paintPerfil(); if (mudou || !unsubs.length) connect();
+    S.diePessoa = q === "moema" ? "p2" : "p1"; S.dieForm = null; S.dieData = ymd(); return irPara("dieta"); }
+  if (pa && pa.dataset.pa === "medidas") { S.medEscolha = !S.medEscolha; S.dieEscolha = false; showPerfil(); if (S.medEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
   if (pa && pa.dataset.pa === "historico") {   // histórico da família (vale de qualquer perfil)
     S.medEscolha = false; if (!S.perfil) { S.perfil = "casal"; try { localStorage.setItem("perfil", "casal"); } catch {} }
     $("#perfil").hidden = true; paintPerfil(); if (!unsubs.length) connect(); return irPara("historico");
@@ -4838,6 +5004,7 @@ function connect() {
   S.fichasLoaded = S.sessoesLoaded = false; render();
   const err = S.dbErr || (() => {});
   unsubs.push(db.collection(C("fichas")).onSnapshot(onFichas, err));
+  unsubs.push(db.collection(C("dieta")).onSnapshot(q => { S.dieta = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "dieta" && !S.dieForm) render(); }, () => {}));
   unsubs.push(db.collection(C("medidas")).onSnapshot(q => { S.medidas = q.docs.map(d => ({ ...d.data(), id: d.id })); S.medLoaded = true; if (S.view === "historico") render(); if (S.view === "medidas" && !S.medForm) render(); }, () => {}));
   unsubs.push(db.collection(C("sessoes")).orderBy("inicio", "desc").limit(300).onSnapshot(onSessoes, err));
   unsubs.push(db.collection("config").doc("aniversarios").onSnapshot(d => { S.aniv = d.exists ? d.data() : {}; enfeitarNatal(); if (!$("#perfil").hidden) showPerfil(); else render(); }, () => {}));
