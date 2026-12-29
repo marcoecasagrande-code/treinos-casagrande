@@ -840,6 +840,15 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-sem{width:100%;max-width:420px;height:auto} .die-sem rect{fill:var(--line)} .die-sem rect.on{fill:var(--accent)} .die-sem text{fill:var(--muted);font-size:10px} .die-sem text.v{font-size:9px}
 .die-ref{display:grid;gap:8px} .die-it{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)} .die-it small{display:block;font-size:12px}
 .die-del{min-width:34px} .die-add{display:flex;gap:8px;flex-wrap:wrap}
+.die-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .die-fotos button{padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:88px;height:88px;background:var(--line);cursor:pointer} .die-fotos img{width:100%;height:100%;object-fit:cover;display:block} .die-fprev{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block}
+.die-ver{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px;gap:14px} .die-ver img{max-width:100%;max-height:calc(100% - 70px);border-radius:12px;object-fit:contain} .die-ver .die-add{justify-content:center}
+.die-meta,.die-bal{display:grid;gap:10px} .die-mk b{font:800 30px/1 var(--display);color:var(--accent)} .die-mk small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.die-ml{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline} .die-ml span{font-size:14px} .die-ml small{font-size:11px} .die-ml .bar{grid-column:1/-1}
+.die-como summary{cursor:pointer;color:var(--muted);font-size:13px} .die-como p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.die-bsvg{width:100%;height:auto} .die-bsvg .gb{fill:var(--line)} .die-bsvg .ge{fill:#ff8a6b;opacity:.75} .die-bsvg .cs{fill:var(--accent);opacity:.75} .die-bsvg .cs.on{opacity:1} .die-bsvg text{fill:var(--muted);font-size:9px}
+.die-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)} .die-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px} .die-leg i.gb{background:var(--line)} .die-leg i.ge{background:#ff8a6b} .die-leg i.cs{background:var(--accent)}
+.die-ml .bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px} .die-ml .bar i{display:block;height:100%;border-radius:3px}
+.die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
 .die-form{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:10px} .die-res{display:grid;gap:4px;max-height:300px;overflow:auto}
 .die-res button{text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink);cursor:pointer} .die-res small{display:block;color:var(--muted);font-size:12px}
 .die-gram{display:grid;gap:8px} .die-chips{display:flex;gap:6px;flex-wrap:wrap} .die-prev{font-size:14px} .die-prev b{color:var(--accent)}
@@ -2759,6 +2768,7 @@ function voltar() {   // seta ← do cabeçalho: fecha a tela aberta por cima; s
   if (!$("#lib").hidden) { $("#lib").hidden = true; return; }
   if (S.view === "fichas" && S.editing) { S.editing = null; S.confirm = null; return render(); }
   if (S.view === "medidas" && S.medForm) { S.medForm = null; return render(); }
+  if (document.querySelector(".die-ver")) { dieVer(null); return; }
   if (S.view === "dieta" && S.dieForm) { S.dieForm = null; return render(); }
   if (S.view === "corrida" && (S.corForm || S.corSetup)) { S.corForm = null; S.corSetup = null; return render(); }
   if (S.view === "treino" && !activeSession() && S.pick) { S.pick = null; S.pickDia = null; S.confirm = null; return render(); }
@@ -3696,6 +3706,86 @@ function dieSemana(pe) {   // calorias dos últimos 7 dias até o dia escolhido
   return `<svg viewBox="0 ${-T} ${W} ${H + 18 + T}" class="die-sem" role="img" aria-label="Calorias dos últimos 7 dias">${dias.map((x, i) => { const h = x.t.kcal ? Math.max(3, x.t.kcal / mx * H) : 0, xx = i * (bw + gap), hoje = x.k === (S.dieData || ymd());
     return `<rect x="${xx}" y="${H - h}" width="${bw}" height="${h}" rx="5" class="${hoje ? "on" : ""}"/>${x.t.kcal ? `<text x="${xx + bw / 2}" y="${H - h - 4}" text-anchor="middle" class="v">${Math.round(x.t.kcal)}</text>` : ""}<text x="${xx + bw / 2}" y="${H + 14}" text-anchor="middle" class="d">${"DSTQQSS"[parseYmd(x.k).getDay()]}</text>`; }).join("")}</svg>`;
 }
+/* ---------- ideia de consumo (meta diária) ----------
+   Gasto do dia = gasto em repouso × 1,4 (vida diária sem treino) + exercícios registrados no app.
+   Adultos: Mifflin-St Jeor (1990); com % de gordura medido, Katch-McArdle. Menores de 19 anos: equação do IOM (2005), nível sedentário.
+   Proteína: 1,6 g/kg (Morton et al., 2018) · 2,0 g/kg para perder gordura · 1,8 g/kg para ganhar massa · 1,4 g/kg para adolescente que treina.
+   Gordura 30% das kcal (faixa 20–35%, IOM) · fibra 14 g por 1.000 kcal (IOM) · carboidrato = o restante. */
+const dieQ = pe => solo() ? "alice" : pe === "p2" ? "moema" : "marco";
+function medUlt(quem, k) {
+  const [lista, pes] = quem === "alice" ? [S.perfil === "alice" ? S.medidas : S.medOutro, "p1"] : [S.perfil === "alice" ? S.medOutro : S.medidas, quem === "marco" ? "p1" : "p2"];
+  const m = (lista || []).filter(x => (x.pessoa || "p1") === pes && val(x[k])).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
+  return m ? val(m[k]) : null;
+}
+const DIE_OBJ = { manter: ["Manter peso", 1, 1.6], perder: ["Perder gordura", .85, 2.0], ganhar: ["Ganhar massa", 1.1, 1.8] };
+function dieBase(q) {   // gasto do dia sem exercício
+  const P = (S.diePerfil || {})[q] || {}, pk = pesoDe(q), kg = pk.kg, alt = medUlt(q, "altura") || num(P.altura), nasc = +P.nasc;
+  const falta = []; if (!nasc) falta.push("nasc"); if (!alt) falta.push("altura"); if (!pk.real) falta.push("peso");
+  if (falta.length) return { falta };
+  const idade = new Date().getFullYear() - nasc, h = alt / 100, homem = q === "marco", gord = medUlt(q, "gordura");
+  let base, tmb, metodo;
+  if (idade < 19) {
+    base = homem ? 88.5 - 61.9 * idade + (26.7 * kg + 903 * h) + 25 : 135.3 - 30.8 * idade + (10 * kg + 934 * h) + 25;
+    tmb = base / 1.4; metodo = `Equação do IOM (2005) para adolescentes de ${idade} anos, nível sedentário: ${kg} kg, ${alt} cm. Inclui a energia para crescer.`;
+  } else {
+    tmb = gord ? 370 + 21.6 * kg * (1 - gord / 100) : 10 * kg + 6.25 * alt - 5 * idade + (homem ? 5 : -161);
+    base = tmb * 1.4; metodo = gord ? `Katch-McArdle com ${gord}% de gordura (${kg} kg): repouso ${Math.round(tmb)} kcal × 1,4.` : `Mifflin-St Jeor (${kg} kg, ${alt} cm, ${idade} anos): repouso ${Math.round(tmb)} kcal × 1,4.`;
+  }
+  return { kg, alt, idade, tmb, base, metodo, adolescente: idade < 19 };
+}
+function dieMeta(pe, dia, gd) {
+  const q = dieQ(pe), b = dieBase(q); if (b.falta) return { q, ...b };
+  const ex = ((gd || gastoDias(familiaFeed()))[dia] || {})[q] || 0, gasto = b.base + ex;
+  const obj = b.adolescente ? "manter" : ((S.diePerfil || {})[q] || {}).objetivo || "manter", [, fator, pkg0] = DIE_OBJ[obj] || DIE_OBJ.manter;
+  const pkg = b.adolescente ? 1.4 : pkg0, kcal = Math.round(Math.max(b.tmb * 1.1, gasto * fator));
+  const p = Math.round(pkg * b.kg), gd2 = Math.round(kcal * .3 / 9), c = Math.max(0, Math.round((kcal - p * 4 - gd2 * 9) / 4)), fib = Math.round(kcal / 1000 * 14);
+  return { q, ...b, ex, gasto: Math.round(gasto), obj, kcal, p, c, gd: gd2, fib, pkg };
+}
+function dieMetaHtml(pe, tot) {
+  const m = dieMeta(pe, S.dieData || ymd()), q = m.q, nome = esc(NOME_Q(q));
+  if (m.falta) {
+    const P = (S.diePerfil || {})[q] || {};
+    return `<section class="card die-meta"><b>🎯 Ideia de consumo de ${nome}</b>
+      <p class="muted" style="font-size:13px;margin:0">Para calcular com base científica preciso ${m.falta.includes("peso") ? "do peso em <b>Medidas</b>" : ""}${m.falta.includes("peso") && m.falta.length > 1 ? " e " : ""}${m.falta.filter(x => x !== "peso").length ? "destes dados:" : "."}</p>
+      ${m.falta.filter(x => x !== "peso").length ? `<div class="grid2">${m.falta.includes("nasc") ? `<label class="f">Ano de nascimento<input inputmode="numeric" id="die-nasc" value="${esc(P.nasc || "")}" placeholder="ex.: 1985"></label>` : ""}${m.falta.includes("altura") ? `<label class="f">Altura (cm)<input inputmode="numeric" id="die-alt" value="${esc(P.altura || "")}" placeholder="ex.: 165"></label>` : ""}</div>
+      <div class="die-add"><button class="btn small primary" data-dieact="perfil">Salvar</button></div>` : ""}</section>`;
+  }
+  const linha = (k, l, cor, alvo, un, sub) => { const v = tot[k] || 0, pc = alvo ? Math.min(100, v / alvo * 100) : 0;
+    return `<div class="die-ml"><span>${l}<small class="muted">${sub || ""}</small></span><b class="num">${dieFmt(k, v)} <small class="muted">/ ${alvo.toLocaleString("pt-BR")} ${un}</small></b><i class="bar"><i style="width:${pc}%;background:${cor}"></i></i></div>`; };
+  const objSeg = m.adolescente ? "" : `<div class="seg die-obj" role="group" aria-label="Objetivo">${Object.entries(DIE_OBJ).map(([k, [l]]) => `<button data-dieobj="${k}" aria-pressed="${m.obj === k}">${l}</button>`).join("")}</div>`;
+  return `<section class="card die-meta">
+    <div class="row between"><b>🎯 Ideia de consumo de ${nome}</b><span class="muted num" style="font-size:12px">${S.dieData === ymd() || !S.dieData ? "hoje" : sfData(S.dieData)}</span></div>
+    ${objSeg}
+    <div class="die-mk"><b class="num">${m.kcal.toLocaleString("pt-BR")}</b><small>kcal ${m.adolescente ? "para crescer e treinar bem" : m.obj === "perder" ? "(15% abaixo do gasto)" : m.obj === "ganhar" ? "(10% acima do gasto)" : "para manter o peso"}<br>gasto do dia ≈ ${Math.round(m.base).toLocaleString("pt-BR")} sem treino${m.ex ? ` + ${m.ex.toLocaleString("pt-BR")} de exercício` : ""}</small></div>
+    ${linha("kcal", "Calorias", "var(--accent)", m.kcal, "kcal")}
+    ${linha("p", "Proteína", "#6fd3ff", m.p, "g", ` · ${String(m.pkg).replace(".", ",")} g/kg`)}
+    ${linha("c", "Carboidrato", "#ffd23f", m.c, "g", ` · ${String(Math.round(m.c / m.kg * 10) / 10).replace(".", ",")} g/kg`)}
+    ${linha("gd", "Gordura", "#ff8a6b", m.gd, "g", " · 30% das kcal")}
+    ${linha("fib", "Fibra", "#8dff8a", m.fib, "g", " · 14 g/1.000 kcal")}
+    <details class="die-como"><summary>Como calculei</summary><p>${esc(m.metodo)} O 1,4 representa um dia comum sem treino (FAO/OMS). Somo a isso o gasto dos exercícios registrados no app naquele dia. ${m.adolescente ? "Para adolescente que treina, a referência é 1,2–1,8 g/kg de proteína; não há meta de déficit, porque o corpo ainda está crescendo." : "Proteína para quem faz musculação: 1,6 g/kg (Morton et al., 2018), mais alta para perder gordura sem perder músculo."} Gordura 30% das calorias (faixa 20–35%), fibra 14 g por 1.000 kcal (IOM), e o carboidrato completa o resto. São estimativas: o peso nas próximas semanas diz se a meta está certa.</p></details>
+  </section>`;
+}
+function dieBalanco(pe) {   // consumo × gasto nos últimos 14 dias até o dia escolhido
+  const q = dieQ(pe), b = dieBase(q); if (b.falta) return "";
+  const gd = gastoDias(familiaFeed()), fim = parseYmd(S.dieData || ymd()), dias = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(fim); d.setDate(d.getDate() - i); const k = ymd(d), l = dieDe(pe, k), ex = (gd[k] || {})[q] || 0; dias.push({ k, cons: l.length ? dieSoma(l).kcal : null, base: b.base, ex }); }
+  const mx = Math.max(1, ...dias.map(x => Math.max(x.cons || 0, x.base + x.ex))) * 1.08, W = 320, H = 120, T = 6, n = dias.length, cw = W / n, y = v => H - v / mx * H;
+  const hoje = ymd(), reg = dias.filter(x => x.cons != null && x.k !== hoje), dh = dias.find(x => x.k === hoje && x.cons != null);   // hoje ainda está em andamento: fica fora da média
+  const cols = dias.map((x, i) => { const x0 = i * cw, hb = x.base / mx * H, he = x.ex / mx * H;
+    return `<rect x="${x0 + 2}" y="${H - hb}" width="${cw - 4}" height="${hb}" rx="3" class="gb"/>${x.ex ? `<rect x="${x0 + 2}" y="${H - hb - he}" width="${cw - 4}" height="${he}" rx="3" class="ge"/>` : ""}${x.cons != null ? `<rect x="${x0 + cw * .3}" y="${y(x.cons)}" width="${cw * .4}" height="${H - y(x.cons)}" rx="2" class="cs ${x.k === (S.dieData || ymd()) ? "on" : ""}"/>` : ""}${i % 2 === (n - 1) % 2 ? `<text x="${x0 + cw / 2}" y="${H + 13}" text-anchor="middle" class="d">${parseYmd(x.k).getDate()}</text>` : ""}`; }).join("");
+  let resumo = `<p class="muted" style="font-size:13px;margin:0">${dh ? `Hoje até agora: ${Math.round(dh.cons).toLocaleString("pt-BR")} de ≈${Math.round(dh.base + dh.ex).toLocaleString("pt-BR")} kcal gastas. ` : ""}Registre as refeições de dias inteiros para comparar o que ${esc(NOME_Q(q))} come com o que gasta.</p>`;
+  if (reg.length) {
+    const mc = reg.reduce((a, x) => a + x.cons, 0) / reg.length, mg = reg.reduce((a, x) => a + x.base + x.ex, 0) / reg.length, saldo = Math.round(mc - mg);
+    const txt = b.adolescente
+      ? (saldo < -300 ? `Nos dias registrados, ${esc(NOME_Q(q))} comeu em média <b>${Math.abs(saldo).toLocaleString("pt-BR")} kcal a menos</b> do que gastou. Para crescer e render no treino, vale reforçar as refeições, principalmente nos dias de exercício.` : `Nos dias registrados, o que ${esc(NOME_Q(q))} comeu acompanhou bem o gasto (diferença média de ${saldo > 0 ? "+" : ""}${saldo.toLocaleString("pt-BR")} kcal/dia).`)
+      : `Média nos ${reg.length} dia(s) registrados (sem contar hoje): consumo ${Math.round(mc).toLocaleString("pt-BR")} × gasto ${Math.round(mg).toLocaleString("pt-BR")} kcal → <b>${saldo > 0 ? "+" : ""}${saldo.toLocaleString("pt-BR")} kcal/dia</b>${Math.abs(saldo) >= 100 ? `, o que tende a ${saldo > 0 ? "ganhar" : "perder"} cerca de ${String(Math.round(Math.abs(saldo) * 7 / 7700 * 100) / 100).replace(".", ",")} kg por semana` : ", praticamente em equilíbrio"}.`;
+    resumo = `<p style="font-size:13px;margin:0">${txt}</p>`;
+  }
+  return `<section class="card die-bal"><div class="row between"><b>⚖️ Consumo × gasto</b><small class="muted">14 dias · kcal</small></div>
+    <svg viewBox="0 ${-T} ${W} ${H + 18 + T}" class="die-bsvg" role="img" aria-label="Consumo e gasto calórico dos últimos 14 dias">${cols}</svg>
+    <div class="die-leg"><span><i class="cs"></i>Comeu</span><span><i class="gb"></i>Gasto sem treino</span><span><i class="ge"></i>Exercício</span></div>
+    ${resumo}</section>`;
+}
 function renderDieta() {
   tacoCarregar();
   const pessoas = solo() ? ["p1"] : ["p1", "p2"];
@@ -3713,15 +3803,18 @@ function renderDieta() {
     <div class="die-kcal"><b class="num">${dieFmt("kcal", tot.kcal)}</b><small>kcal de ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
     <div class="die-macros">${[["p", "Proteína", "#6fd3ff"], ["c", "Carboidrato", "#ffd23f"], ["gd", "Gordura", "#ff8a6b"]].map(([k, l, cor]) => `<div><span style="--c:${cor}">${l}</span><b class="num">${dieFmt(k, tot[k])} g</b><i class="bar"><i style="width:${pct(k)}%;background:${cor}"></i></i><small class="num">${pct(k)}% das kcal</small></div>`).join("")}
       <div><span style="--c:#8dff8a">Fibra</span><b class="num">${dieFmt("fib", tot.fib)} g</b></div></div>
-    ${dieSemana(pe)}
   </section>
+  ${dieMetaHtml(pe, tot)}
+  ${dieBalanco(pe)}
   ${DIE_REF.map(([r, nome, ic]) => { const l = itens.filter(x => (x.ref || "extra") === r), s = dieSoma(l), aberto = F && F.ref === r;
     return `<section class="card die-ref"><div class="row between"><b>${ic} ${nome}</b><span class="muted num">${l.length ? dieFmt("kcal", s.kcal) + " kcal" : ""}</span></div>
     ${l.map(x => `<div class="die-it"><div><b>${esc(x.nome)}</b><small class="muted num">${x.g ? kg(x.g) + " g · " : ""}P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}${x.fonte === "foto" ? " · 📷" : ""}</small></div><b class="num">${dieFmt("kcal", x.kcal)}</b><button class="btn small die-del ${S.dieDel === x.id ? "danger" : ""}" data-diedel="${x.id}" aria-label="Excluir ${esc(x.nome)}">${S.dieDel === x.id ? "Excluir?" : "×"}</button></div>`).join("")}
+    ${dieFotosHtml(l)}
     ${aberto ? dieFormHtml(F) : `<div class="die-add"><button class="btn small" data-dieadd="${r}">+ Alimento</button><button class="btn small" data-diefoto="${r}" ${DIETA_API ? "" : "disabled title=\"Foto ainda não ligada\""}>📷 Foto do prato</button><button class="btn small" data-dierot="${r}" ${DIETA_API ? "" : "disabled"}>🏷️ Rótulo</button></div>`}
     </section>`; }).join("")}
   <p class="muted" style="font-size:12px;margin:4px 2px 30px">Valores da tabela TACO (Unicamp), por porção informada. Pela foto, a quantidade é uma estimativa do Claude: confira antes de salvar.</p>
-  <input type="file" accept="image/*" capture="environment" id="die-file" hidden>`;
+  <input type="file" accept="image/*" capture="environment" id="die-file" hidden>
+`;
   if (F && F.foco) requestAnimationFrame(() => { const i = document.getElementById("die-q"); if (i) { i.focus(); const v = i.value; i.value = ""; i.value = v; } });
 }
 function dieFormHtml(F) {
@@ -3729,7 +3822,7 @@ function dieFormHtml(F) {
     if (F.carregando) return `<div class="die-form"><div class="die-load">📷 ${F.rot ? "Lendo o rótulo" : "Analisando o prato"}… pode levar uns segundos.</div><button class="btn small" data-dieact="x">Cancelar</button></div>`;
     if (F.erro) return `<div class="die-form"><p class="die-erro">${esc(F.erro)}</p><div class="die-add"><button class="btn small" data-dieact="x">Fechar</button><button class="btn small" data-diefoto="${F.ref}">Tentar outra foto</button></div></div>`;
     const sel = F.itens.filter(x => x.on), s = dieSoma(sel);
-    return `<div class="die-form"><div class="eyebrow">${F.rot ? "Rótulo lido" : "O que o Claude viu na foto"}</div>${F.obs ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">${esc(F.obs)}</p>` : ""}
+    return `<div class="die-form">${F.foto ? `<img class="die-fprev" src="${F.foto}" alt="Foto enviada">` : ""}<div class="eyebrow">${F.rot ? "Rótulo lido" : "O que o Claude viu na foto"}</div>${F.obs ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">${esc(F.obs)}</p>` : ""}
       ${F.itens.map((x, i) => `<label class="die-fit"><input type="checkbox" data-diefi="${i}" ${x.on ? "checked" : ""}><span><b>${esc(x.nome)}</b><small class="muted num">${dieFmt("kcal", x.kcal)} kcal · P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}</small></span><span class="die-g"><input inputmode="decimal" data-diefg="${i}" value="${x.g ? kg(x.g) : ""}" aria-label="Gramas de ${esc(x.nome)}"><i>${x.unid || "g"}</i></span></label>`).join("")}
       <div class="row between" style="margin-top:8px"><span class="muted num">Total: ${dieFmt("kcal", s.kcal)} kcal</span><div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small primary" data-dieact="fotook" ${sel.length ? "" : "disabled"}>Salvar ${sel.length}</button></div></div></div>`;
   }
@@ -3752,13 +3845,40 @@ function dieSalvar(v) {
   const id = uid(), doc = { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: S.dieForm?.ref || "extra", criado: new Date().toISOString(), ...v };
   S.dieta = [...(S.dieta || []), { ...doc, id }]; save(C("dieta"), id, doc);
 }
+function dieFotosHtml(l) {
+  const ids = [...new Set(l.map(x => x.fotoId).filter(Boolean))];
+  if (!ids.length) return "";
+  S.dieFotos ||= {};
+  const h = ids.map(id => { const v = S.dieFotos[id]; if (v === undefined) dieFotoCarregar(id); return v === null ? "" : `<button data-dieverfoto="${id}" aria-label="Ver foto da refeição">${v ? `<img src="${v}" alt="">` : ""}</button>`; }).join("");
+  return h ? `<div class="die-fotos">${h}</div>` : "";
+}
+function dieFotoCarregar(id) {
+  S.dieFotoBusca ||= {}; if (S.dieFotoBusca[id] || !S.db) return; S.dieFotoBusca[id] = 1;
+  S.db.collection(C("dieta_fotos")).doc(id).get().then(d => { S.dieFotos[id] = d.exists ? d.data().img || null : null; }).catch(() => { delete S.dieFotoBusca[id]; }).then(() => { if (S.view === "dieta" && !S.dieForm) renderDieta(); });
+}
+function dieSalvaPerfil(q, o) { S.diePerfil = { ...(S.diePerfil || {}), [q]: { ...((S.diePerfil || {})[q] || {}), ...o } }; save("config", "dieta_perfil", S.diePerfil); renderDieta(); }
+function dieVer(id) {
+  document.querySelector(".die-ver")?.remove(); if (!id || !S.dieFotos?.[id]) return;
+  const o = document.createElement("div"); o.className = "die-ver"; let conf = false;
+  o.innerHTML = `<img src="${S.dieFotos[id]}" alt="Foto da refeição"><div class="die-add"><button class="btn small" data-a="apagar">Apagar foto</button><button class="btn small primary" data-a="fechar">Fechar</button></div>`;
+  o.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { if (e.target === o) o.remove(); return; }
+    if (b.dataset.a === "fechar") o.remove();
+    else if (!conf) { conf = true; b.textContent = "Apagar a foto?"; b.classList.add("danger"); }
+    else { dieFotoApagar(id); o.remove(); toast("Foto apagada"); if (S.view === "dieta") renderDieta(); } });
+  document.body.appendChild(o);
+}
+function dieFotoApagar(id) { S.dieFotos[id] = null; remove(C("dieta_fotos"), id); }
 async function dieFotoEnviar(file, ref, rot) {
   S.dieForm = { ref, modo: "foto", rot, carregando: true }; renderDieta();
+  let foto = "";
   try {
     const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
     const m = 1280, s = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement("canvas");
     cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
     const b64 = cv.toDataURL("image/jpeg", .82).split(",")[1];
+    const k = Math.min(1, 800 / Math.max(img.width, img.height)), cm = document.createElement("canvas");
+    cm.width = Math.round(img.width * k); cm.height = Math.round(img.height * k); cm.getContext("2d").drawImage(img, 0, 0, cm.width, cm.height);
+    foto = cm.toDataURL("image/jpeg", .72);
     const u = window.firebase && firebase.auth().currentUser; if (!u) throw new Error("Entre com sua conta para usar a foto.");
     const tok = await u.getIdToken();
     const r = await fetch(DIETA_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ imagem: b64, modo: rot ? "rotulo" : "prato" }) });
@@ -3767,18 +3887,24 @@ async function dieFotoEnviar(file, ref, rot) {
     const itens = (j.itens || []).map(x => ({ nome: String(x.nome || "Alimento"), g: +x.g || 0, kcal: +x.kcal || 0, p: +x.p || 0, c: +x.c || 0, gd: +x.gd || 0, fib: +x.fib || 0, on: true }));
     if (!itens.length) throw new Error(j.obs || "Não reconheci alimentos nesta foto. Tente com mais luz e o prato inteiro aparecendo.");
     for (const x of itens) x.base = { g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib };
-    S.dieForm = { ref, modo: "foto", rot, itens, obs: j.obs || "" };
+    S.dieForm = { ref, modo: "foto", rot, itens, obs: j.obs || "", foto };
   } catch (e) { S.dieForm = { ref, modo: "foto", rot, erro: e.message || "Não deu para analisar a foto." }; }
   if (S.view === "dieta") renderDieta();
 }
 function dieClick(t, d) {
+  if (d.dieverfoto) { dieVer(d.dieverfoto); return true; }
+  if (d.dieobj) { dieSalvaPerfil(dieQ(S.diePessoa || "p1"), { objetivo: d.dieobj }); return true; }
+  if (d.dieact === "perfil") { const q = dieQ(S.diePessoa || "p1"), n = $("#die-nasc")?.value.trim(), al = $("#die-alt")?.value.trim(), o = {};
+    if (n != null) { const y = +n; if (!(y > 1920 && y <= new Date().getFullYear() - 5)) { toast("Ano de nascimento inválido"); return true; } o.nasc = y; }
+    if (al != null) { const a = num(al); if (!(a > 100 && a < 230)) { toast("Altura em cm, ex.: 165"); return true; } o.altura = a; }
+    dieSalvaPerfil(q, o); toast("Dados salvos"); return true; }
   if (d.diep) { S.diePessoa = d.diep; S.dieForm = null; renderDieta(); return true; }
   if (d.diedia) { S.dieData = dieDia(+d.diedia); S.dieForm = null; renderDieta(); return true; }
   if (d.dieadd) { S.dieForm = { ref: d.dieadd, q: "", foco: true }; S.dieDel = null; renderDieta(); return true; }
   if (d.diefoto || d.dierot) { const ref = d.diefoto || d.dierot, f = document.getElementById("die-file"); S.dieFotoRef = { ref, rot: !!d.dierot }; if (f) { f.value = ""; f.click(); } return true; }
   if (d.diesel) { S.dieForm = { ...S.dieForm, sel: +d.diesel, g: S.dieForm.g || "100", foco: false }; renderDieta(); requestAnimationFrame(() => document.getElementById("die-g")?.select()); return true; }
   if (d.dieg) { S.dieForm.g = d.dieg; renderDieta(); return true; }
-  if (d.diedel) { if (S.dieDel === d.diedel) { const id = d.diedel; S.dieDel = null; S.dieta = (S.dieta || []).filter(x => x.id !== id); remove(C("dieta"), id); toast("Alimento excluído"); } else { S.dieDel = d.diedel; clearTimeout(S.dieDelT); S.dieDelT = setTimeout(() => { S.dieDel = null; if (S.view === "dieta") renderDieta(); }, 4000); } renderDieta(); return true; }
+  if (d.diedel) { if (S.dieDel === d.diedel) { const id = d.diedel, fo = (S.dieta || []).find(x => x.id === id)?.fotoId; S.dieDel = null; S.dieta = (S.dieta || []).filter(x => x.id !== id); remove(C("dieta"), id); if (fo && !S.dieta.some(x => x.fotoId === fo)) dieFotoApagar(fo); toast("Alimento excluído"); } else { S.dieDel = d.diedel; clearTimeout(S.dieDelT); S.dieDelT = setTimeout(() => { S.dieDel = null; if (S.view === "dieta") renderDieta(); }, 4000); } renderDieta(); return true; }
   const a = d.dieact; if (!a) return false;
   const F = S.dieForm;
   if (a === "x") S.dieForm = null;
@@ -3786,7 +3912,9 @@ function dieClick(t, d) {
   else if (a === "livre") S.dieForm = { ref: F.ref, modo: "livre", nome: F.q || "" };
   else if (a === "ok") { const x = TACO[F.sel], g = num(F.g); if (x && g) { dieSalvar({ nome: x.n, g, ...dieCalc(x, g), fonte: "taco" }); toast("Adicionado"); S.dieForm = null; } }
   else if (a === "livreok") { const v = { nome: (F.nome || "").trim() || "Alimento", g: num(F.g) || 0 }; for (const [k] of DIE_NUT) v[k] = num(F[k]) || 0; if (!v.kcal && !v.p && !v.c && !v.gd) { toast("Preencha pelo menos as calorias"); return true; } dieSalvar({ ...v, fonte: "manual" }); toast("Adicionado"); S.dieForm = null; }
-  else if (a === "fotook") { const sel = F.itens.filter(x => x.on); sel.forEach(x => dieSalvar({ nome: x.nome, g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib, fonte: "foto" })); toast(sel.length + " alimento(s) adicionado(s)"); S.dieForm = null; }
+  else if (a === "fotook") { const sel = F.itens.filter(x => x.on); let fotoId = null;
+    if (F.foto && sel.length) { fotoId = uid(); (S.dieFotos ||= {})[fotoId] = F.foto; save(C("dieta_fotos"), fotoId, { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: F.ref, img: F.foto, criado: new Date().toISOString() }); }
+    sel.forEach(x => dieSalvar({ nome: x.nome, g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib, fonte: "foto", ...(fotoId ? { fotoId } : {}) })); toast(sel.length + " alimento(s) adicionado(s)"); S.dieForm = null; }
   renderDieta(); return true;
 }
 app.addEventListener("input", e => {
@@ -4156,11 +4284,15 @@ function kcalDe(x) {   // { quem: kcal } de um item do histórico
 }
 const NOME_Q = q => q === "alice" ? "Alice" : q === "marco" ? (S.casal?.p1 || "Marco") : (S.casal?.p2 || "Moema");
 const kcalTxt = k => Object.entries(k).map(([q, v]) => `${NOME_Q(q)} ${v.real ? "" : "≈"}${v.kcal}`).join(" · ");
-function histKcalCard(feed) {   // gasto por dia e por pessoa (últimos 7 dias de treino)
+function gastoDias(feed) {   // { "AAAA-MM-DD": { marco, moema, alice (kcal de exercício), corre, bike, … } }
   const dias = {};
   for (const c of S.corridas || []) { if ((c.pessoa || "marco") !== "marco" || !c.data || !(+c.km)) continue;   // corridas do Marco: kcal do relógio/Strava, ou ≈ 1 kcal por kg por km
     const kc = +c.kcal || Math.round(pesoDe("marco").kg * +c.km); dias[c.data] = dias[c.data] || {}; dias[c.data].marco = (dias[c.data].marco || 0) + kc; dias[c.data].corre = true; }
   for (const x of feed) { if (x.c) continue; const d = x.s ? x.s.data : x.b ? x.b.data : x.a ? x.a.data : (x.h.data || String(x.h.inicio || "").slice(0, 10)); if (x.b) { dias[d] = dias[d] || {}; dias[d].bike = true; } if (x.a) { dias[d] = dias[d] || {}; dias[d][x.a.tipo] = true; } const k = kcalDe(x); for (const [q, v] of Object.entries(k)) { dias[d] = dias[d] || {}; dias[d][q] = (dias[d][q] || 0) + v.kcal; } }
+  return dias;
+}
+function histKcalCard(feed) {   // gasto por dia e por pessoa (últimos 7 dias de treino)
+  const dias = gastoDias(feed);
   const ds = Object.keys(dias).sort().reverse().slice(0, 7); if (!ds.length) return "";
   const P = ["marco", "moema", "alice"], semPeso = P.filter(q => !pesoDe(q).real);
   return `<div class="card stack kcal-card"><div class="row between"><b>🔥 Gasto estimado por dia</b><small class="muted">kcal</small></div>
@@ -4276,13 +4408,16 @@ function histDomingo(h) {   // um Sorteio Fit de domingo
     ${open ? `<div class="hist-detail">${jog.map(j => `<div class="hist-sf"><b style="color:${esc(j.cor || "inherit")}">${esc(j.nome)}</b>${SF_CATS.map(c => { const v = h.fichas?.[j.id]?.[c.k]; if (!v || v.ex == null) return "";
       return `<div class="exl"><span>${esc(sfEx(c.k, v.ex)[0])} <small class="muted">${esc(c.nome)}</small></span><span class="num">${v.carga ? esc(String(v.carga).toLowerCase()) : ""}${v.reps ? ` · ${/s$/.test(v.reps) ? v.reps.replace("s", " s") : v.reps + " reps"}` : ""}</span></div>`; }).join("")}</div>`).join("")}</div>` : ""}</div>`;
 }
-function renderHistorico() {
-  const done = S.sessoes.filter(s => s.concluida), outro = S.perfil === "alice" ? "casal" : "alice";
-  const feed = [...done.map(s => ({ dono: S.perfil, s, t: s.inicio || s.data })), ...(S.histOutro || []).map(s => ({ dono: outro, s, t: s.inicio || s.data })),
+function familiaFeed() {   // todos os treinos da família (sessões dos dois perfis, domingo, bike, corridas do Marco, atividades da Alice)
+  const outro = S.perfil === "alice" ? "casal" : "alice";
+  return [...S.sessoes.filter(s => s.concluida).map(s => ({ dono: S.perfil, s, t: s.inicio || s.data })), ...(S.histOutro || []).map(s => ({ dono: outro, s, t: s.inicio || s.data })),
     ...(S.sfHist || []).map(h => ({ dono: "domingo", h, t: h.inicio || h.data })),
     ...(S.bike || []).map(b => ({ dono: b.pessoa === "alice" ? "alice" : "casal", b, t: b.data + "T23:59" })),
     ...(S.corridas || []).filter(c => (c.pessoa || "marco") === "marco" && c.data && +c.km).map(c => ({ dono: "casal", c, t: c.inicio || c.data + "T12:00" })),
     ...(S.ativ || []).filter(a => a.data && +a.min).map(a => ({ dono: "alice", a, t: a.data + "T23:58" }))].sort((a, b) => String(b.t || "").localeCompare(String(a.t || "")));
+}
+function renderHistorico() {
+  const done = S.sessoes.filter(s => s.concluida), feed = familiaFeed();
   const tipoDe = x => x.c ? "corrida" : x.a ? x.a.tipo : x.b ? "bike" : x.h ? "domingo" : x.s.tipo === "tabata" ? "tabata" : "musc";
   const F = S.histFiltro || "todos", T = S.histTipo || "todos";
   const lista = feed.filter(x => (F === "todos" || x.dono === F) && (T === "todos" || tipoDe(x) === T));
@@ -5008,6 +5143,7 @@ function connect() {
   unsubs.push(db.collection(C("medidas")).onSnapshot(q => { S.medidas = q.docs.map(d => ({ ...d.data(), id: d.id })); S.medLoaded = true; if (S.view === "historico") render(); if (S.view === "medidas" && !S.medForm) render(); }, () => {}));
   unsubs.push(db.collection(C("sessoes")).orderBy("inicio", "desc").limit(300).onSnapshot(onSessoes, err));
   unsubs.push(db.collection("config").doc("aniversarios").onSnapshot(d => { S.aniv = d.exists ? d.data() : {}; enfeitarNatal(); if (!$("#perfil").hidden) showPerfil(); else render(); }, () => {}));
+  unsubs.push(db.collection("config").doc("dieta_perfil").onSnapshot(d => { if (pending("config", "dieta_perfil")) return; S.diePerfil = d.exists ? JSON.parse(JSON.stringify(d.data())) : {}; if (S.view === "dieta" && !S.dieForm) render(); }, () => {}));
   unsubs.push(db.collection("config").doc("pesos").onSnapshot(d => { S.pesosCfg = d.exists ? d.data() : {}; if (S.view === "historico") render(); }, () => {}));
   unsubs.push(db.collection("atividades").onSnapshot(q => { S.ativ = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
   unsubs.push(db.collection("bike").onSnapshot(q => { S.bike = q.docs.map(d => ({ ...d.data(), id: d.id })); if (S.view === "historico") render(); }, () => {}));
