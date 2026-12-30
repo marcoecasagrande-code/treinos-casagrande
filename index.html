@@ -833,7 +833,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 @media (orientation:landscape) and (min-width:640px){.em-pick{grid-column:1/-1}}
 .perfil-baixo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px}
 .die-dia{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px} .die-dia b{text-transform:capitalize;font-size:15px}
-.die-tot{display:grid;gap:12px} .die-kcal b{font:800 38px/1 var(--display);color:var(--accent)} .die-kcal small{display:block;color:var(--muted);margin-top:4px}
+.die-tot{display:grid;gap:10px} .die-kcal b{font:800 38px/1 var(--display);color:var(--accent)} .die-kcal small{display:block;color:var(--muted);margin-top:4px}
 .die-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .die-macros>div{display:grid;gap:3px} .die-macros span{font-size:12px;color:var(--muted)} .die-macros span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
 .die-macros b{font-size:17px} .die-macros small{font-size:11px;color:var(--muted)} .die-macros .bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden} .die-macros .bar i{display:block;height:100%}
 @media (max-width:420px){.die-macros{grid-template-columns:1fr 1fr}}
@@ -842,7 +842,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-del{min-width:34px} .die-add{display:flex;gap:8px;flex-wrap:wrap}
 .die-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .die-fotos button{padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:88px;height:88px;background:var(--line);cursor:pointer} .die-fotos img{width:100%;height:100%;object-fit:cover;display:block} .die-fprev{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block}
 .die-ver{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px;gap:14px} .die-ver img{max-width:100%;max-height:calc(100% - 70px);border-radius:12px;object-fit:contain} .die-ver .die-add{justify-content:center}
-.die-meta,.die-bal{display:grid;gap:10px} .die-mk b{font:800 30px/1 var(--display);color:var(--accent)} .die-mk small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.die-meta,.die-bal{display:grid;gap:10px} .die-mk b{font:800 30px/1 var(--display);color:var(--accent)} .die-mk b i{font-style:normal;font-size:14px;margin-left:4px;letter-spacing:.02em} .die-mk small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .die-ml{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline} .die-ml span{font-size:14px} .die-ml small{font-size:11px} .die-ml .bar{grid-column:1/-1}
 .die-como summary{cursor:pointer;color:var(--muted);font-size:13px} .die-como p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}
 .die-bsvg{width:100%;height:auto} .die-bsvg .gb{fill:var(--line)} .die-bsvg .ge{fill:#ff8a6b;opacity:.75} .die-bsvg .cs{fill:var(--accent);opacity:.75} .die-bsvg .cs.on{opacity:1} .die-bsvg text{fill:var(--muted);font-size:9px}
@@ -3775,7 +3775,7 @@ function dieMetaHtml(pe, tot) {
   return `<section class="card die-meta">
     <div class="row between"><b>Ideia de consumo de ${nome}</b><span class="muted num" style="font-size:12px">${S.dieData === ymd() || !S.dieData ? "hoje" : sfData(S.dieData)}</span></div>
     ${objSeg}
-    <div class="die-mk"><b class="num">${m.kcal.toLocaleString("pt-BR")}</b><small>kcal ${m.adolescente && m.obj !== "ganhar" ? "para crescer e treinar bem" : m.obj === "perder" ? "(15% abaixo do gasto)" : m.obj === "ganhar" ? "(10% acima do gasto)" : "para manter o peso"}<br>gasto do dia ≈ ${Math.round(m.base).toLocaleString("pt-BR")} sem treino${m.ex ? ` + ${m.ex.toLocaleString("pt-BR")} de exercício` : ""}</small></div>
+    <div class="die-mk"><b class="num">${m.kcal.toLocaleString("pt-BR")}<i>kcal</i></b><small>${m.adolescente && m.obj !== "ganhar" ? "para crescer e treinar bem" : m.obj === "perder" ? "15% abaixo do gasto" : m.obj === "ganhar" ? "10% acima do gasto" : "para manter o peso"}<br>gasto do dia ≈ ${Math.round(m.base).toLocaleString("pt-BR")} sem treino${m.ex ? ` + ${m.ex.toLocaleString("pt-BR")} de exercício` : ""}</small></div>
     ${linha("kcal", "Calorias", "var(--accent)", m.kcal, "kcal")}
     ${linha("p", "Proteína", "#6fd3ff", m.p, "g", ` · ${String(m.pkg).replace(".", ",")} g/kg`)}
     ${linha("c", "Carboidrato", "#ffd23f", m.c, "g", ` · ${String(Math.round(m.c / m.kg * 10) / 10).replace(".", ",")} g/kg`)}
@@ -3792,7 +3792,7 @@ function dieBalanco(pe) {   // consumo × gasto nos últimos 14 dias até o dia 
   let curto = "sem registros";
   const hoje = ymd(), reg = dias.filter(x => x.cons != null && x.k !== hoje), dh = dias.find(x => x.k === hoje && x.cons != null);   // hoje ainda está em andamento: fica fora da média
   const cols = dias.map((x, i) => { const x0 = i * cw, hb = x.base / mx * H, he = x.ex / mx * H;
-    return `<rect x="${x0 + 2}" y="${H - hb}" width="${cw - 4}" height="${hb}" rx="3" class="gb"/>${x.ex ? `<rect x="${x0 + 2}" y="${H - hb - he}" width="${cw - 4}" height="${he}" rx="3" class="ge"/>` : ""}${x.cons != null ? `<rect x="${x0 + cw * .3}" y="${y(x.cons)}" width="${cw * .4}" height="${H - y(x.cons)}" rx="2" class="cs ${x.k === (S.dieData || ymd()) ? "on" : ""}"/>` : ""}${i % 2 === (n - 1) % 2 ? `<text x="${x0 + cw / 2}" y="${H + 13}" text-anchor="middle" class="d">${parseYmd(x.k).getDate()}</text>` : ""}`; }).join("");
+    return `<rect x="${x0 + 2}" y="${H - hb}" width="${cw - 4}" height="${hb}" rx="1" class="gb"/>${x.ex ? `<rect x="${x0 + 2}" y="${H - hb - he}" width="${cw - 4}" height="${he}" rx="1" class="ge"/>` : ""}${x.cons != null ? `<rect x="${x0 + cw * .3}" y="${y(x.cons)}" width="${cw * .4}" height="${H - y(x.cons)}" rx="0.8" class="cs ${x.k === (S.dieData || ymd()) ? "on" : ""}"/>` : ""}${i % 2 === (n - 1) % 2 ? `<text x="${x0 + cw / 2}" y="${H + 13}" text-anchor="middle" class="d">${parseYmd(x.k).getDate()}</text>` : ""}`; }).join("");
   let resumo = `<p class="muted" style="font-size:13px;margin:0">${dh ? `Hoje até agora: ${Math.round(dh.cons).toLocaleString("pt-BR")} de ≈${Math.round(dh.base + dh.ex).toLocaleString("pt-BR")} kcal gastas. ` : ""}Registre as refeições de dias inteiros para comparar o que ${esc(NOME_Q(q))} come com o que gasta.</p>`;
   if (reg.length) {
     const mc = reg.reduce((a, x) => a + x.cons, 0) / reg.length, mg = reg.reduce((a, x) => a + x.base + x.ex, 0) / reg.length, saldo = Math.round(mc - mg);
@@ -3824,9 +3824,9 @@ function renderDieta() {
     return aqui ? `<button data-diep="${p}" aria-pressed="${pe === p}">${esc(l)}</button>` : `<button data-dietroca="${q}" aria-pressed="false">${esc(l)}</button>`; }).join("")}</div>
   <div class="die-dia"><button class="btn small" data-diedia="-1" aria-label="Dia anterior">‹</button><b>${dia === ymd() ? "Hoje" : sfData(dia)}</b><button class="btn small" data-diedia="1" aria-label="Próximo dia" ${dia >= ymd() ? "disabled" : ""}>›</button></div>
   <section class="card die-tot">
-    <div class="die-kcal"><b class="num">${dieFmt("kcal", tot.kcal)}</b><small>kcal de ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
-    <div class="die-macros">${[["p", "Proteína", "#6fd3ff"], ["c", "Carboidrato", "#ffd23f"], ["gd", "Gordura", "#ff8a6b"]].map(([k, l, cor]) => `<div><span style="--c:${cor}">${l}</span><b class="num">${dieFmt(k, tot[k])} g</b><i class="bar"><i style="width:${pct(k)}%;background:${cor}"></i></i><small class="num">${pct(k)}% das kcal</small></div>`).join("")}
-      <div><span style="--c:#8dff8a">Fibra</span><b class="num">${dieFmt("fib", tot.fib)} g</b></div></div>
+    <div class="die-mk"><b class="num">${dieFmt("kcal", tot.kcal)}<i>kcal</i></b><small>consumido por ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
+    ${[["p", "Proteína", "#6fd3ff"], ["c", "Carboidrato", "#ffd23f"], ["gd", "Gordura", "#ff8a6b"]].map(([k, l, cor]) => `<div class="die-ml"><span>${l}<small class="muted"> · ${pct(k)}% das kcal</small></span><b class="num">${dieFmt(k, tot[k])} <small class="muted">g</small></b><i class="bar"><i style="width:${pct(k)}%;background:${cor}"></i></i></div>`).join("")}
+    <div class="die-ml"><span>Fibra</span><b class="num">${dieFmt("fib", tot.fib)} <small class="muted">g</small></b></div>
   </section>
   ${dieMetaHtml(pe, tot)}
   ${dieBalanco(pe)}
