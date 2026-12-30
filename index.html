@@ -848,6 +848,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-bsvg{width:100%;height:auto} .die-bsvg .gb{fill:var(--line)} .die-bsvg .ge{fill:#ff8a6b;opacity:.75} .die-bsvg .cs{fill:var(--accent);opacity:.75} .die-bsvg .cs.on{opacity:1} .die-bsvg text{fill:var(--muted);font-size:9px}
 .die-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)} .die-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px} .die-leg i.gb{background:var(--line)} .die-leg i.ge{background:#ff8a6b} .die-leg i.cs{background:var(--accent)}
 .die-ml .bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px} .die-ml .bar i{display:block;height:100%;border-radius:3px}
+.die-pseg{display:grid;grid-template-columns:repeat(3,1fr)}
 .die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
 .die-porc{display:grid;gap:6px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:12px}
 .die-porc #die-plab{font:800 22px/1 var(--display);color:var(--accent)}
@@ -1186,7 +1187,7 @@ body.treinando{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .tb-voz-yt{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--muted)}
 .tb-voz-yt input{font:inherit;font-size:13px;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .tb-lang{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tb-lang button{text-align:center!important}
-body.perfil-alice #modo{display:none}
+body.perfil-alice #modo{display:none} body.view-corpo #modo,body.view-corpo #perfil-btn{display:none!important}
 .rest-in .rest-voz{width:38px;min-width:38px;padding:0;font-size:17px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .voz-box{text-align:left}.voz-box .pz-t{text-align:center}.voz-box .tb-voz-m{max-height:40vh;overflow:auto}
 .tb-lang button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -2795,6 +2796,7 @@ function render() {
   tvOff(); if (S.view !== "domingo") sfTvOff();
   if (!(S.view === "treino" && TB && S.draft && S.draft.tipo === "tabata" && !TB.done)) ytHide();
   document.body.classList.toggle("view-domingo", S.view === "domingo" || S.view === "corrida");
+  document.body.classList.toggle("view-corpo", S.view === "dieta" || S.view === "medidas");   // Dieta e Medidas: sem Musculação/Tabata nem o seletor de perfil no cabeçalho
   if (S.view === "treino") renderTreino();
   else if (S.view === "fichas") renderFichas();
   else if (S.view === "medidas") renderMedidas();
@@ -3809,7 +3811,7 @@ function renderDieta() {
   const F = S.dieForm;
   app.innerHTML = bannerHtml() + `
   <div class="row between wrap"><div><div class="eyebrow">Alimentação do dia</div><h2>Dieta</h2></div></div>
-  ${pessoas.length > 1 ? `<div class="seg" role="group" aria-label="Pessoa">${pessoas.map(p => `<button data-diep="${p}" aria-pressed="${pe === p}">${nm(p)}</button>`).join("")}</div>` : ""}
+  <div class="seg die-pseg" role="group" aria-label="Pessoa">${pessoas.map(p => `<button data-diep="${p}" aria-pressed="${pe === p}">${nm(p)}</button>`).join("")}${solo() ? `<button data-dietroca="marco">${esc(S.casal?.p1 || "Marco")}</button><button data-dietroca="moema">${esc(S.casal?.p2 || "Moema")}</button>` : `<button data-dietroca="alice">Alice</button>`}</div>
   <div class="die-dia"><button class="btn small" data-diedia="-1" aria-label="Dia anterior">‹</button><b>${dia === ymd() ? "Hoje" : sfData(dia)}</b><button class="btn small" data-diedia="1" aria-label="Próximo dia" ${dia >= ymd() ? "disabled" : ""}>›</button></div>
   <section class="card die-tot">
     <div class="die-kcal"><b class="num">${dieFmt("kcal", tot.kcal)}</b><small>kcal de ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
@@ -3827,6 +3829,16 @@ function renderDieta() {
   <p class="muted" style="font-size:12px;margin:4px 2px 30px">Valores da tabela TACO (Unicamp), por porção informada. Pela foto, a quantidade é uma estimativa do Claude: confira antes de salvar.</p>
 `;
   if (F && F.foco) requestAnimationFrame(() => { const i = document.getElementById("die-q"); if (i) { i.focus(); const v = i.value; i.value = ""; i.value = v; } });
+}
+function dieEu() {   // de quem é a conta logada: Marco pelos e-mails do dono da corrida; os outros pela escolha feita na primeira vez
+  const h = window.__fbEmailHash; if (!h) return null;
+  return (S.dieContas || {})[h] || (COR_DONOS.includes(h) ? "marco" : null);
+}
+function dieAbrir(q) {
+  const novo = q === "alice" ? "alice" : "casal", mudou = novo !== S.perfil;
+  S.dieEscolha = false; S.perfil = novo; try { localStorage.setItem("perfil", novo); } catch {}
+  $("#perfil").hidden = true; paintPerfil(); if (mudou || !unsubs.length) connect();
+  S.diePessoa = q === "moema" ? "p2" : "p1"; S.dieForm = null; S.dieData = ymd(); return irPara("dieta");
 }
 function dieArquivo(gal) {   // os campos de arquivo ficam fora da tela redesenhada, para a escolha não se perder
   const id = gal ? "die-gal" : "die-file"; let f = document.getElementById(id);
@@ -3933,6 +3945,7 @@ function dieClick(t, d) {
   if (d.diedia) { S.dieData = dieDia(+d.diedia); S.dieForm = null; renderDieta(); return true; }
   if (d.dieadd) { S.dieForm = { ref: d.dieadd, q: "", foco: true }; S.dieDel = null; renderDieta(); return true; }
   if (d.diefoto || d.dierot) { const ref = d.diefoto || d.dierot; S.dieFotoRef = { ref, rot: !!d.dierot, escolha: true }; S.dieForm = null; renderDieta(); return true; }
+  if (d.dietroca) { dieAbrir(d.dietroca); return true; }
   if (d.dieporc && S.dieForm) { S.dieForm.porc = +d.dieporc; const r = document.getElementById("die-porc"); if (r) r.value = d.dieporc; diePorcPinta(); return true; }
   if (d.diesrc) { if (d.diesrc === "x") { S.dieFotoRef = null; renderDieta(); return true; }
     if (S.dieFotoRef) S.dieFotoRef.escolha = false; dieArquivo(d.diesrc === "gal").click(); return true; }
@@ -5096,7 +5109,7 @@ function showPerfil() {
       <button class="perfil-atalho ${S.medEscolha ? "on" : ""}" data-pa="medidas" aria-expanded="${!!S.medEscolha}"><img class="pa-foto" src="${MEDIDAS_ICO}" alt="" aria-hidden="true">Medidas</button>
       <button class="perfil-atalho ${S.dieEscolha ? "on" : ""}" data-pa="dieta" aria-expanded="${!!S.dieEscolha}"><img class="pa-foto" src="${DIETA_ICO}" alt="" aria-hidden="true">Dieta</button>
     </div>
-    ${S.dieEscolha ? `<div class="perfil-med" role="group" aria-label="Dieta de quem?"><small class="muted">Dieta de quem?</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pdie="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
+    ${S.dieEscolha ? `<div class="perfil-med" role="group" aria-label="Dieta de quem?"><small class="muted">${window.__fbEmailHash && !dieEu() ? "Quem é você? (o app vai lembrar desta conta)" : "Dieta de quem?"}</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pdie="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
     ${S.medEscolha ? `<div class="perfil-med" role="group" aria-label="Medidas de quem?"><small class="muted">Medidas de quem?</small>${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([k, l]) => `<button class="btn small" data-pmed="${k}">${esc(l)}</button>`).join("")}</div>` : ""}
     </div>`;
   el.hidden = false; enfeitarNatal();
@@ -5132,12 +5145,12 @@ $("#perfil").addEventListener("click", e => {
   if (bk && S.bikeForm) { const F = S.bikeForm; F.km = $("#bike-km")?.value ?? F.km; F.data = $("#bike-data")?.value || F.data;
     if (bk.dataset.bkq) F.quem = [bk.dataset.bkq];   // só uma pessoa por vez
     if (bk.dataset.bkm) F.km = bk.dataset.bkm; if (bk.dataset.bki) F.int = bk.dataset.bki; return showPerfil(); }
+  if (pa && pa.dataset.pa === "dieta" && !S.dieEscolha) { const eu = dieEu(); if (eu) return dieAbrir(eu); }
   if (pa && pa.dataset.pa === "dieta") { S.dieEscolha = !S.dieEscolha; S.medEscolha = false; showPerfil(); if (S.dieEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
   const pdi = e.target.closest("[data-pdie]");
-  if (pdi) { const q = pdi.dataset.pdie, novo = q === "alice" ? "alice" : "casal", mudou = novo !== S.perfil;
-    S.dieEscolha = false; S.perfil = novo; try { localStorage.setItem("perfil", novo); } catch {}
-    $("#perfil").hidden = true; paintPerfil(); if (mudou || !unsubs.length) connect();
-    S.diePessoa = q === "moema" ? "p2" : "p1"; S.dieForm = null; S.dieData = ymd(); return irPara("dieta"); }
+  if (pdi) { const q = pdi.dataset.pdie, h = window.__fbEmailHash;
+    if (h && !dieEu()) { S.dieContas = { ...(S.dieContas || {}), [h]: q }; save("config", "dieta_contas", S.dieContas); }   // lembra de quem é esta conta
+    return dieAbrir(q); }
   if (pa && pa.dataset.pa === "medidas") { S.medEscolha = !S.medEscolha; S.dieEscolha = false; showPerfil(); if (S.medEscolha) requestAnimationFrame(() => $(".perfil-med")?.scrollIntoView({ block: "end", behavior: "smooth" })); return; }
   if (pa && pa.dataset.pa === "historico") {   // histórico da família (vale de qualquer perfil)
     S.medEscolha = false; if (!S.perfil) { S.perfil = "casal"; try { localStorage.setItem("perfil", "casal"); } catch {} }
@@ -5262,6 +5275,7 @@ function onSessoes(snap) {
   if (!db) { clearTimeout(slow); S.offline = true; S.fichasLoaded = S.sessoesLoaded = true; render(); return; }
   S.fichasLoaded = S.sessoesLoaded = false;
   S.db = db;
+  db.collection("config").doc("dieta_contas").onSnapshot(d => { S.dieContas = d.exists ? JSON.parse(JSON.stringify(d.data())) : {}; }, () => {});
   const err = e => { clearTimeout(slow); if (e && e.code !== "unavailable") S.offline = true; S.fichasLoaded = S.sessoesLoaded = true; render(); };
   S.dbErr = err;
   claude.use("assets").then(a => { S.assets = a; if (!$("#perfil").hidden) showPerfil(); if (S.view === "fichas" && !S.editing) render(); }).catch(() => {});
