@@ -848,8 +848,8 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-bsvg{width:100%;height:auto} .die-bsvg .gb{fill:var(--line)} .die-bsvg .ge{fill:#ff8a6b;opacity:.75} .die-bsvg .cs{fill:var(--accent);opacity:.75} .die-bsvg .cs.on{opacity:1} .die-bsvg text{fill:var(--muted);font-size:9px}
 .die-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)} .die-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px} .die-leg i.gb{background:var(--line)} .die-leg i.ge{background:#ff8a6b} .die-leg i.cs{background:var(--accent)}
 .die-ml .bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px} .die-ml .bar i{display:block;height:100%;border-radius:3px}
-.die-pseg{display:grid;grid-template-columns:repeat(3,1fr)}
-.die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
+.die-pseg{display:grid;grid-template-columns:repeat(3,1fr)} .die-pseg button[aria-pressed="true"]{color:var(--accent)}
+.die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj.dois{grid-template-columns:1fr 1fr} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
 .die-porc{display:grid;gap:6px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:12px}
 .die-porc #die-plab{font:800 22px/1 var(--display);color:var(--accent)}
 .die-porc input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;touch-action:pan-y}
@@ -2796,7 +2796,9 @@ function render() {
   tvOff(); if (S.view !== "domingo") sfTvOff();
   if (!(S.view === "treino" && TB && S.draft && S.draft.tipo === "tabata" && !TB.done)) ytHide();
   document.body.classList.toggle("view-domingo", S.view === "domingo" || S.view === "corrida");
-  document.body.classList.toggle("view-corpo", S.view === "dieta" || S.view === "medidas");   // Dieta e Medidas: sem Musculação/Tabata nem o seletor de perfil no cabeçalho
+  document.body.classList.toggle("view-corpo", S.view === "dieta" || S.view === "medidas");
+  document.body.classList.toggle("perfil-alice", S.perfil === "alice" && S.view !== "dieta");   // a Dieta tem o mesmo visual para os três
+  document.body.classList.toggle("perfil-casal", S.perfil !== "alice" || S.view === "dieta");   // Dieta e Medidas: sem Musculação/Tabata nem o seletor de perfil no cabeçalho
   if (S.view === "treino") renderTreino();
   else if (S.view === "fichas") renderFichas();
   else if (S.view === "medidas") renderMedidas();
@@ -3750,8 +3752,8 @@ function dieBase(q) {   // gasto do dia sem exercício
 function dieMeta(pe, dia, gd) {
   const q = dieQ(pe), b = dieBase(q); if (b.falta) return { q, ...b };
   const ex = ((gd || gastoDias(familiaFeed()))[dia] || {})[q] || 0, gasto = b.base + ex;
-  const obj = b.adolescente ? "manter" : ((S.diePerfil || {})[q] || {}).objetivo || "manter", [, fator, pkg0] = DIE_OBJ[obj] || DIE_OBJ.manter;
-  const pkg = b.adolescente ? 1.4 : pkg0, kcal = Math.round(Math.max(b.tmb * 1.1, gasto * fator));
+  let obj = ((S.diePerfil || {})[q] || {}).objetivo || "manter"; if (b.adolescente && obj === "perder") obj = "manter";   // adolescente em crescimento: sem déficit
+  const [, fator, pkg0] = DIE_OBJ[obj] || DIE_OBJ.manter, pkg = b.adolescente ? (obj === "ganhar" ? 1.6 : 1.4) : pkg0, kcal = Math.round(Math.max(b.tmb * 1.1, gasto * fator));
   const p = Math.round(pkg * b.kg), gd2 = Math.round(kcal * .3 / 9), c = Math.max(0, Math.round((kcal - p * 4 - gd2 * 9) / 4)), fib = Math.round(kcal / 1000 * 14);
   return { q, ...b, ex, gasto: Math.round(gasto), obj, kcal, p, c, gd: gd2, fib, pkg };
 }
@@ -3759,18 +3761,18 @@ function dieMetaHtml(pe, tot) {
   const m = dieMeta(pe, S.dieData || ymd()), q = m.q, nome = esc(NOME_Q(q));
   if (m.falta) {
     const P = (S.diePerfil || {})[q] || {};
-    return `<section class="card die-meta"><b>🎯 Ideia de consumo de ${nome}</b>
+    return `<section class="card die-meta"><b>Ideia de consumo de ${nome}</b>
       <p class="muted" style="font-size:13px;margin:0">Para calcular com base científica preciso ${m.falta.includes("peso") ? "do peso em <b>Medidas</b>" : ""}${m.falta.includes("peso") && m.falta.length > 1 ? " e " : ""}${m.falta.filter(x => x !== "peso").length ? "destes dados:" : "."}</p>
       ${m.falta.filter(x => x !== "peso").length ? `<div class="grid2">${m.falta.includes("nasc") ? `<label class="f">Ano de nascimento<input inputmode="numeric" id="die-nasc" value="${esc(P.nasc || "")}" placeholder="ex.: 1985"></label>` : ""}${m.falta.includes("altura") ? `<label class="f">Altura (cm)<input inputmode="numeric" id="die-alt" value="${esc(P.altura || "")}" placeholder="ex.: 165"></label>` : ""}</div>
       <div class="die-add"><button class="btn small primary" data-dieact="perfil">Salvar</button></div>` : ""}</section>`;
   }
   const linha = (k, l, cor, alvo, un, sub) => { const v = tot[k] || 0, pc = alvo ? Math.min(100, v / alvo * 100) : 0;
     return `<div class="die-ml"><span>${l}<small class="muted">${sub || ""}</small></span><b class="num">${dieFmt(k, v)} <small class="muted">/ ${alvo.toLocaleString("pt-BR")} ${un}</small></b><i class="bar"><i style="width:${pc}%;background:${cor}"></i></i></div>`; };
-  const objSeg = m.adolescente ? "" : `<div class="seg die-obj" role="group" aria-label="Objetivo">${Object.entries(DIE_OBJ).map(([k, [l]]) => `<button data-dieobj="${k}" aria-pressed="${m.obj === k}">${l}</button>`).join("")}</div>`;
+  const objSeg = `<div class="seg die-obj ${m.adolescente ? "dois" : ""}" role="group" aria-label="Objetivo">${Object.entries(DIE_OBJ).filter(([k]) => !(m.adolescente && k === "perder")).map(([k, [l]]) => `<button data-dieobj="${k}" aria-pressed="${m.obj === k}">${l}</button>`).join("")}</div>`;
   return `<section class="card die-meta">
-    <div class="row between"><b>🎯 Ideia de consumo de ${nome}</b><span class="muted num" style="font-size:12px">${S.dieData === ymd() || !S.dieData ? "hoje" : sfData(S.dieData)}</span></div>
+    <div class="row between"><b>Ideia de consumo de ${nome}</b><span class="muted num" style="font-size:12px">${S.dieData === ymd() || !S.dieData ? "hoje" : sfData(S.dieData)}</span></div>
     ${objSeg}
-    <div class="die-mk"><b class="num">${m.kcal.toLocaleString("pt-BR")}</b><small>kcal ${m.adolescente ? "para crescer e treinar bem" : m.obj === "perder" ? "(15% abaixo do gasto)" : m.obj === "ganhar" ? "(10% acima do gasto)" : "para manter o peso"}<br>gasto do dia ≈ ${Math.round(m.base).toLocaleString("pt-BR")} sem treino${m.ex ? ` + ${m.ex.toLocaleString("pt-BR")} de exercício` : ""}</small></div>
+    <div class="die-mk"><b class="num">${m.kcal.toLocaleString("pt-BR")}</b><small>kcal ${m.adolescente && m.obj !== "ganhar" ? "para crescer e treinar bem" : m.obj === "perder" ? "(15% abaixo do gasto)" : m.obj === "ganhar" ? "(10% acima do gasto)" : "para manter o peso"}<br>gasto do dia ≈ ${Math.round(m.base).toLocaleString("pt-BR")} sem treino${m.ex ? ` + ${m.ex.toLocaleString("pt-BR")} de exercício` : ""}</small></div>
     ${linha("kcal", "Calorias", "var(--accent)", m.kcal, "kcal")}
     ${linha("p", "Proteína", "#6fd3ff", m.p, "g", ` · ${String(m.pkg).replace(".", ",")} g/kg`)}
     ${linha("c", "Carboidrato", "#ffd23f", m.c, "g", ` · ${String(Math.round(m.c / m.kg * 10) / 10).replace(".", ",")} g/kg`)}
@@ -3811,7 +3813,8 @@ function renderDieta() {
   const F = S.dieForm;
   app.innerHTML = bannerHtml() + `
   <div class="row between wrap"><div><div class="eyebrow">Alimentação do dia</div><h2>Dieta</h2></div></div>
-  <div class="seg die-pseg" role="group" aria-label="Pessoa">${pessoas.map(p => `<button data-diep="${p}" aria-pressed="${pe === p}">${nm(p)}</button>`).join("")}${solo() ? `<button data-dietroca="marco">${esc(S.casal?.p1 || "Marco")}</button><button data-dietroca="moema">${esc(S.casal?.p2 || "Moema")}</button>` : `<button data-dietroca="alice">Alice</button>`}</div>
+  <div class="seg die-pseg" role="group" aria-label="Pessoa">${[["marco", S.casal?.p1 || "Marco"], ["moema", S.casal?.p2 || "Moema"], ["alice", "Alice"]].map(([q, l]) => { const aqui = solo() ? q === "alice" : q !== "alice", p = q === "moema" ? "p2" : "p1";   // sempre na ordem Marco · Moema · Alice
+    return aqui ? `<button data-diep="${p}" aria-pressed="${pe === p}">${esc(l)}</button>` : `<button data-dietroca="${q}" aria-pressed="false">${esc(l)}</button>`; }).join("")}</div>
   <div class="die-dia"><button class="btn small" data-diedia="-1" aria-label="Dia anterior">‹</button><b>${dia === ymd() ? "Hoje" : sfData(dia)}</b><button class="btn small" data-diedia="1" aria-label="Próximo dia" ${dia >= ymd() ? "disabled" : ""}>›</button></div>
   <section class="card die-tot">
     <div class="die-kcal"><b class="num">${dieFmt("kcal", tot.kcal)}</b><small>kcal de ${esc(nomeP)} ${dia === ymd() ? "hoje" : "no dia"}</small></div>
@@ -4964,9 +4967,9 @@ function emblemaAnilha(txt, tipo) {
 }
 function paintPerfil() {
   const b = $("#perfil-btn"); if (b) b.innerHTML = S.perfil ? `<span class="chip-av">${avatar(S.perfil)}</span>${S.perfil === "alice" ? "Alice" : "Casal"} ▾` : "Perfil ▾";
-  document.body.classList.toggle("perfil-alice", S.perfil === "alice");
+  document.body.classList.toggle("perfil-alice", S.perfil === "alice" && S.view !== "dieta");
   if (S.perfil === "alice" && S.modo === "tabata") { S.modo = "musc"; try { paintModo(); } catch {} }   // Alice não faz Tabata
-  document.body.classList.toggle("perfil-casal", S.perfil !== "alice");
+  document.body.classList.toggle("perfil-casal", S.perfil !== "alice" || S.view === "dieta");
 }
 S.perfisCfg = { casal: {}, alice: {} };
 try { S.tv = localStorage.getItem("tvUnica") === "1"; S.sfTv = localStorage.getItem("sfTv") === "1"; } catch {}
