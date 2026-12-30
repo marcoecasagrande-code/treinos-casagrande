@@ -3757,6 +3757,24 @@ const DIE_EXTRAS = [
   ["Requeijão cremoso light", "Laticínios", 180, 11, 3.7, 13.3, 0, "g", 30, "1 colher", "requeijao"],
   ["Peito de peru defumado (fatiado)", "Carnes", 103, 16.5, 4, 2.3, 0, "g", 40, "4 fatias", "peito peru frios"],
   ["Tilápia, filé, grelhado", "Pescados", 128, 26, 0, 2.7, 0, "g", 120, "1 filé", "tilapia peixe"],
+  ["Tilápia empanada, frita", "Pescados", 230, 18, 12, 12, 0.5, "g", 120, "1 filé", "tilapia peixe empanado milanesa"],
+  ["Tilápia empanada, assada ou na airfryer", "Pescados", 175, 20, 11, 5.5, 0.5, "g", 120, "1 filé", "tilapia peixe empanado milanesa air fryer"],
+  ["Peixe empanado congelado, assado", "Pescados", 210, 12, 19, 9, 1, "g", 100, "1 filé", "peixe empanado milanesa"],
+  ["Camarão empanado, frito", "Pescados", 242, 21, 11.5, 12.3, 0.4, "g", 100, "8 unidades", "camarao empanado milanesa"],
+  ["Lula empanada, frita (anéis)", "Pescados", 175, 18, 7.8, 7.5, 0, "g", 100, "1 porção", "lula empanada aneis"],
+  ["Frango empanado, assado ou na airfryer", "Carnes", 195, 22, 10, 7, 0.5, "g", 120, "1 filé", "frango empanado milanesa air fryer"],
+  ["Nuggets de frango, assados", "Carnes", 270, 14, 16, 17, 1, "g", 80, "4 unidades", "nugget empanado frango"],
+  ["Frango à parmegiana", "Preparações", 190, 15, 10, 10, 1, "g", 200, "1 porção", "frango parmegiana empanado"],
+  ["Bife à parmegiana", "Preparações", 230, 16, 9, 15, 1, "g", 200, "1 porção", "bife carne parmegiana empanado"],
+  ["Berinjela empanada, assada", "Preparações", 150, 4, 18, 7, 3, "g", 80, "3 fatias", "berinjela empanada milanesa"],
+  ["Polenta frita", "Preparações", 250, 3, 30, 13, 1.5, "g", 100, "1 porção", "polenta frita"],
+  ["Omelete simples (2 ovos)", "Preparações", 154, 10.6, 0.6, 11.7, 0, "g", 110, "1 omelete", "omelete ovo"],
+  ["Panqueca de carne", "Preparações", 190, 10, 18, 9, 1, "g", 150, "1 panqueca", "panqueca carne"],
+  ["Salsicha", "Carnes", 240, 12, 4, 20, 0, "g", 50, "1 unidade", "salsicha hot dog"],
+  ["Linguiça toscana, grelhada", "Carnes", 300, 17, 1, 25, 0, "g", 80, "1 gomo", "linguica toscana"],
+  ["Calabresa, frita ou grelhada", "Carnes", 330, 16, 2, 29, 0, "g", 50, "5 rodelas", "calabresa linguica"],
+  ["Pizza de mussarela", "Preparações", 270, 11, 30, 11.5, 2, "g", 110, "1 fatia", "pizza mucarela mozarela"],
+  ["Pizza de calabresa", "Preparações", 280, 11, 29, 13, 2, "g", 110, "1 fatia", "pizza calabresa"],
   ["Atum em lata, em água (drenado)", "Pescados", 108, 25, 0, 0.8, 0, "g", 60, "½ lata", "atum peixe"],
   ["Crepioca (1 ovo + 2 colheres de goma)", "Preparações", 200, 9, 24.9, 6.9, 0, "g", 70, "1 crepioca", "crepioca tapioca ovo"],
   ["Tapioca simples (goma hidratada)", "Preparações", 240, 0, 59, 0, 0.5, "g", 50, "1 tapioca", "tapioca goma"],
@@ -3770,7 +3788,7 @@ const DIE_EXTRAS = [
 ];
 function tacoCarregar() {
   if (TACO || tacoP) return tacoP;
-  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = [...DIE_EXTRAS.map(a => ({ n: a[0], cat: a[1], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], u: a[7], por: a[8], pl: a[9], k: normTxt(a[0] + " " + a[10]) })), ...j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], k: normTxt(a[0]) }))]; if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
+  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = [...DIE_EXTRAS.map(a => ({ n: a[0], cat: a[1], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], u: a[7], por: a[8], pl: a[9], k: normTxt(a[0] + " " + a[10]) })), ...j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], k: normTxt(a[0] + (/milanesa|com farinha de trigo/i.test(a[0]) ? " empanado empanada" : "")) }))]; if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
   return tacoP;
 }
 const dieR1 = v => Math.round(v * 10) / 10;
