@@ -849,7 +849,7 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)} .die-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px} .die-leg i.gb{background:var(--line)} .die-leg i.ge{background:#ff8a6b} .die-leg i.cs{background:var(--accent)}
 .die-ml .bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px} .die-ml .bar i{display:block;height:100%;border-radius:3px}
 .die-rh{display:grid;grid-template-columns:1fr auto 22px;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--ink);font:inherit;padding:0;text-align:left;cursor:pointer} .die-rh b{font-size:16px} .die-rh svg{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s} .die-rh[aria-expanded="true"] svg{transform:rotate(180deg)}
-.die-ref.fechada{padding-top:12px;padding-bottom:12px} .die-ref:not(.fechada) .die-rh{margin-bottom:6px}
+.die-ref.fechada,.die-bal.fechada{padding-top:12px;padding-bottom:12px} .die-ref:not(.fechada) .die-rh{margin-bottom:6px}
 .die-pseg{display:grid;grid-template-columns:repeat(3,1fr)} .die-pseg button[aria-pressed="true"]{color:var(--accent)}
 .die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj.dois{grid-template-columns:1fr 1fr} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
 .die-porc{display:grid;gap:6px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -3789,21 +3789,25 @@ function dieBalanco(pe) {   // consumo × gasto nos últimos 14 dias até o dia 
   const gd = gastoDias(familiaFeed()), fim = parseYmd(S.dieData || ymd()), dias = [];
   for (let i = 13; i >= 0; i--) { const d = new Date(fim); d.setDate(d.getDate() - i); const k = ymd(d), l = dieDe(pe, k), ex = (gd[k] || {})[q] || 0; dias.push({ k, cons: l.length ? dieSoma(l).kcal : null, base: b.base, ex }); }
   const mx = Math.max(1, ...dias.map(x => Math.max(x.cons || 0, x.base + x.ex))) * 1.08, W = 320, H = 120, T = 6, n = dias.length, cw = W / n, y = v => H - v / mx * H;
+  let curto = "sem registros";
   const hoje = ymd(), reg = dias.filter(x => x.cons != null && x.k !== hoje), dh = dias.find(x => x.k === hoje && x.cons != null);   // hoje ainda está em andamento: fica fora da média
   const cols = dias.map((x, i) => { const x0 = i * cw, hb = x.base / mx * H, he = x.ex / mx * H;
     return `<rect x="${x0 + 2}" y="${H - hb}" width="${cw - 4}" height="${hb}" rx="3" class="gb"/>${x.ex ? `<rect x="${x0 + 2}" y="${H - hb - he}" width="${cw - 4}" height="${he}" rx="3" class="ge"/>` : ""}${x.cons != null ? `<rect x="${x0 + cw * .3}" y="${y(x.cons)}" width="${cw * .4}" height="${H - y(x.cons)}" rx="2" class="cs ${x.k === (S.dieData || ymd()) ? "on" : ""}"/>` : ""}${i % 2 === (n - 1) % 2 ? `<text x="${x0 + cw / 2}" y="${H + 13}" text-anchor="middle" class="d">${parseYmd(x.k).getDate()}</text>` : ""}`; }).join("");
   let resumo = `<p class="muted" style="font-size:13px;margin:0">${dh ? `Hoje até agora: ${Math.round(dh.cons).toLocaleString("pt-BR")} de ≈${Math.round(dh.base + dh.ex).toLocaleString("pt-BR")} kcal gastas. ` : ""}Registre as refeições de dias inteiros para comparar o que ${esc(NOME_Q(q))} come com o que gasta.</p>`;
   if (reg.length) {
     const mc = reg.reduce((a, x) => a + x.cons, 0) / reg.length, mg = reg.reduce((a, x) => a + x.base + x.ex, 0) / reg.length, saldo = Math.round(mc - mg);
+    curto = `média ${saldo > 0 ? "+" : ""}${saldo.toLocaleString("pt-BR")} kcal/dia`;
     const txt = b.adolescente
       ? (saldo < -300 ? `Nos dias registrados, ${esc(NOME_Q(q))} comeu em média <b>${Math.abs(saldo).toLocaleString("pt-BR")} kcal a menos</b> do que gastou. Para crescer e render no treino, vale reforçar as refeições, principalmente nos dias de exercício.` : `Nos dias registrados, o que ${esc(NOME_Q(q))} comeu acompanhou bem o gasto (diferença média de ${saldo > 0 ? "+" : ""}${saldo.toLocaleString("pt-BR")} kcal/dia).`)
       : `Média nos ${reg.length} dia(s) registrados (sem contar hoje): consumo ${Math.round(mc).toLocaleString("pt-BR")} × gasto ${Math.round(mg).toLocaleString("pt-BR")} kcal → <b>${saldo > 0 ? "+" : ""}${saldo.toLocaleString("pt-BR")} kcal/dia</b>${Math.abs(saldo) >= 100 ? `, o que tende a ${saldo > 0 ? "ganhar" : "perder"} cerca de ${String(Math.round(Math.abs(saldo) * 7 / 7700 * 100) / 100).replace(".", ",")} kg por semana` : ", praticamente em equilíbrio"}.`;
     resumo = `<p style="font-size:13px;margin:0">${txt}</p>`;
   }
-  return `<section class="card die-bal"><div class="row between"><b>⚖️ Consumo × gasto</b><small class="muted">14 dias · kcal</small></div>
-    <svg viewBox="0 ${-T} ${W} ${H + 18 + T}" class="die-bsvg" role="img" aria-label="Consumo e gasto calórico dos últimos 14 dias">${cols}</svg>
+  if (curto === "sem registros" && dh) curto = `hoje ${Math.round(dh.cons).toLocaleString("pt-BR")} kcal`;
+  const exp = dieSecAberta().bal;   // abre e fecha como as refeições
+  return `<section class="card die-bal ${exp ? "" : "fechada"}"><button class="die-rh" data-diesec="bal" aria-expanded="${!!exp}"><b>⚖️ Consumo × gasto</b><span class="muted num">${exp ? "14 dias · kcal" : curto}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    ${exp ? `<svg viewBox="0 ${-T} ${W} ${H + 18 + T}" class="die-bsvg" role="img" aria-label="Consumo e gasto calórico dos últimos 14 dias">${cols}</svg>
     <div class="die-leg"><span><i class="cs"></i>Comeu</span><span><i class="gb"></i>Gasto sem treino</span><span><i class="ge"></i>Exercício</span></div>
-    ${resumo}</section>`;
+    ${resumo}` : ""}</section>`;
 }
 function renderDieta() {
   tacoCarregar();
