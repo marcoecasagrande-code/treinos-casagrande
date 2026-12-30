@@ -3825,7 +3825,30 @@ const DIE_EXTRAS = [
   ["Caldo verde", "Sopas", 70, 2.5, 7, 3.5, 1, "g", 300, "1 prato", "caldo verde sopa"],
   ["Sopa de legumes", "Sopas", 40, 1.5, 6, 1, 1.2, "g", 300, "1 prato", "sopa legumes"],
   ["Canja de galinha", "Sopas", 55, 4, 7, 1.2, 0.4, "g", 300, "1 prato", "canja sopa galinha frango"],
-  ["Costela suína assada", "Carnes", 290, 22, 0, 22, 0, "g", 150, "1 porção", "costela porco suina"],
+  ["Costela suína assada", "Carnes", 290, 22, 0, 22, 0, "g", 150, "1 porção", "costela porco suina costelinha"],
+  ["Ancho (bife de ancho) grelhado", "Carnes", 290, 24, 0, 21, 0, "g", 200, "1 bife", "ancho bife carne bovina churrasco ribeye entrecote"],
+  ["Bife de chorizo grelhado", "Carnes", 250, 27, 0, 15, 0, "g", 200, "1 bife", "chorizo bife contrafile carne bovina churrasco"],
+  ["Tomahawk / prime rib assado", "Carnes", 300, 23, 0, 23, 0, "g", 250, "1 porção", "tomahawk prime rib costela carne bovina churrasco"],
+  ["Fraldinha grelhada ou assada", "Carnes", 192, 28, 0, 8, 0, "g", 150, "1 porção", "fraldinha carne bovina churrasco"],
+  ["Picanha assada no churrasco (com gordura)", "Carnes", 290, 25, 0, 21, 0, "g", 150, "3 fatias", "picanha carne bovina churrasco"],
+  ["Maminha assada", "Carnes", 210, 27, 0, 11, 0, "g", 150, "1 porção", "maminha carne bovina churrasco"],
+  ["Costela de tira (assado de tira)", "Carnes", 300, 22, 0, 24, 0, "g", 150, "1 porção", "costela tira assado carne bovina churrasco"],
+  ["Short rib braseado", "Carnes", 350, 24, 0, 28, 0, "g", 150, "1 porção", "short rib costela carne bovina"],
+  ["T-bone grelhado", "Carnes", 270, 25, 0, 18, 0, "g", 250, "1 bife", "t-bone tbone bife carne bovina churrasco"],
+  ["Denver steak grelhado", "Carnes", 230, 26, 0, 14, 0, "g", 200, "1 bife", "denver acem bife carne bovina churrasco"],
+  ["Flat iron (raquete) grelhado", "Carnes", 205, 27, 0, 11, 0, "g", 200, "1 bife", "flat iron raquete bife carne bovina churrasco"],
+  ["Chuleta bovina grelhada", "Carnes", 240, 27, 0, 14, 0, "g", 200, "1 bife", "chuleta bisteca bife carne bovina churrasco"],
+  ["Medalhão de filé mignon com bacon", "Carnes", 250, 26, 0, 16, 0, "g", 150, "1 medalhão", "medalhao file mignon bacon carne bovina"],
+  ["Espetinho de carne (alcatra)", "Carnes", 200, 28, 0, 9, 0, "g", 100, "1 espeto", "espetinho espeto carne alcatra churrasco"],
+  ["Kafta grelhada", "Carnes", 250, 18, 4, 18, 0.5, "g", 100, "1 espeto", "kafta carne moida espeto"],
+  ["Picanha suína assada", "Carnes", 220, 26, 0, 13, 0, "g", 150, "1 porção", "picanha porco suina churrasco"],
+  ["Panceta / barriga de porco assada", "Carnes", 450, 17, 0, 42, 0, "g", 100, "1 porção", "panceta barriga porco suina pururuca torresmo"],
+  ["Copa-lombo assada", "Carnes", 250, 24, 0, 17, 0, "g", 150, "1 porção", "copa lombo porco suina"],
+  ["Carré de cordeiro grelhado", "Carnes", 290, 24, 0, 21, 0, "g", 150, "3 costeletas", "carre cordeiro carneiro costeleta"],
+  ["Pernil de cordeiro assado", "Carnes", 230, 27, 0, 13, 0, "g", 150, "1 porção", "pernil cordeiro carneiro"],
+  ["Paleta de cordeiro assada", "Carnes", 270, 24, 0, 19, 0, "g", 150, "1 porção", "paleta cordeiro carneiro"],
+  ["Asa de frango assada (com pele)", "Carnes", 290, 27, 0, 19.5, 0, "g", 100, "3 unidades", "asa tulipa coxinha da asa frango churrasco"],
+  ["Galeto assado", "Carnes", 230, 25, 0, 14, 0, "g", 250, "½ galeto", "galeto frango assado"],
   ["Moela de frango cozida", "Carnes", 146, 30, 0, 2.7, 0, "g", 100, "1 porção", "moela frango"],
   ["Bacon frito", "Carnes", 540, 37, 1.4, 42, 0, "g", 15, "2 fatias", "bacon"],
   ["Queijo coalho", "Laticínios", 330, 22, 2, 26, 0, "g", 50, "1 espeto", "queijo coalho"],
@@ -3858,9 +3881,13 @@ const DIE_PORC_TACO = [   // porção comum das frutas da TACO (gramas, nome)
   [/^morango, cru/i, 120, "10 unidades"], [/^kiwi/i, 75, "1 unidade"], [/^goiaba, .*crua/i, 170, "1 unidade"], [/^caqui/i, 110, "1 unidade"], [/^pêssego, aurora/i, 100, "1 unidade"],
   [/^ameixa, crua/i, 50, "1 unidade"], [/^abacate/i, 100, "½ xícara"], [/^figo, cru/i, 50, "1 unidade"], [/^jabuticaba/i, 100, "1 xícara"], [/^acerola, crua/i, 100, "10 unidades"],
 ];
+const DIE_APELIDOS = [   // nomes do dia a dia para itens da TACO
+  [/contra-filé de costela/i, " ancho ribeye entrecote churrasco"], [/contra-filé/i, " chorizo contrafile bife churrasco"], [/filé mingnon/i, " mignon file"],
+  [/picanha|maminha|cupim|fraldinha|costela, assada|miolo de alcatra/i, " churrasco"], [/coxão mole/i, " bife"], [/coração, grelhado/i, " churrasco coracaozinho"],
+];
 function tacoCarregar() {
   if (TACO || tacoP) return tacoP;
-  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = [...DIE_EXTRAS.map(a => ({ n: a[0], cat: a[1], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], u: a[7], por: a[8], pl: a[9], k: normTxt(a[0] + " " + a[10]) })), ...j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], ...(([, por, pl] = DIE_PORC_TACO.find(([r]) => r.test(a[0])) || []) => por ? { por, pl } : {})(), k: normTxt(a[0] + (/milanesa|com farinha de trigo/i.test(a[0]) ? " empanado empanada" : "")) }))]; if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
+  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = [...DIE_EXTRAS.map(a => ({ n: a[0], cat: a[1], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], u: a[7], por: a[8], pl: a[9], k: normTxt(a[0] + " " + a[10]) })), ...j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], ...(([, por, pl] = DIE_PORC_TACO.find(([r]) => r.test(a[0])) || []) => por ? { por, pl } : {})(), k: normTxt(a[0] + (/milanesa|com farinha de trigo/i.test(a[0]) ? " empanado empanada" : "") + (DIE_APELIDOS.find(([r]) => r.test(a[0]))?.[1] || "")) }))]; if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
   return tacoP;
 }
 const dieR1 = v => Math.round(v * 10) / 10;
@@ -3869,8 +3896,9 @@ function dieBusca(q) {
   if (!TACO) return [];
   const SIN = { branco: "tipo 1", grelhado: "grelhad", grelhada: "grelhad", cozido: "cozid", cozida: "cozid", frito: "frit", frita: "frit", assado: "assad", assada: "assad", cru: "cru", crua: "cru", integral: "integral", carne: "carne", bife: "bovino", file: "file", pao: "pao", suco: "suco", refri: "refrigerante", cafe: "cafe", leite: "leite", queijo: "queijo", ovo: "ovo", ovos: "ovo" };
   const ps = normTxt(q).split(/[\s,]+/).filter(w => w.length > 1 && !["de", "da", "do", "com", "e"].includes(w)).map(w => SIN[w] || w.replace(/s$/, "")); if (!ps.length) return [];
-  return TACO.map(a => ({ a, n: ps.filter(p => a.k.includes(p)).length })).filter(x => a1(x)).sort((x, y) => y.n - x.n || (pal(x.a) - pal(y.a)) || (cru(x.a) - cru(y.a)) || (proc(x.a) - proc(y.a)) || (x.a.k.startsWith(ps[0]) ? 0 : 1) - (y.a.k.startsWith(ps[0]) ? 0 : 1) || x.a.n.length - y.a.n.length).slice(0, 25).map(x => x.a);
+  return TACO.map(a => ({ a, n: ps.filter(p => a.k.includes(p)).length })).filter(x => a1(x)).sort((x, y) => y.n - x.n || (pal(x.a) - pal(y.a)) || (cru(x.a) - cru(y.a)) || (proc(x.a) - proc(y.a)) || (sui(x.a) - sui(y.a)) || (x.a.k.startsWith(ps[0]) ? 0 : 1) - (y.a.k.startsWith(ps[0]) ? 0 : 1) || x.a.n.length - y.a.n.length).slice(0, 25).map(x => x.a);
   function proc(a) { return /doce|calda|enlatad|barra|polpa|suco|tigela/.test(a.k) && !ps.some(p => /doce|calda|enlat|barra|polpa|suco|tigela/.test(p)) ? 1 : 0; }   // a fruta in natura vem antes do doce/polpa
+  function sui(a) { return /suina|porco/.test(a.k) && !ps.some(p => /suin|porc/.test(p)) ? 1 : 0; }   // "picanha" mostra a bovina antes da suína
   function cru(a) { return ps.includes("cru") || /fruta/i.test(a.cat) ? 0 : /\bcru(a)?\b/.test(a.k) ? 1 : 0; }   // fruta crua é o normal
   function pal(a) { return new RegExp("(^|[^a-z])" + ps[0] + "([^a-z]|$)").test(a.k) ? 0 : 1; }   // palavra inteira antes ("maca" → maçã antes de macarrão)
   function a1(x) { return x.a.k.includes(ps[0]) && x.n >= Math.min(ps.length, Math.max(1, ps.length - 1)); }
