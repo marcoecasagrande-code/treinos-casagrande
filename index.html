@@ -3699,9 +3699,78 @@ const DIETA_API = "https://dieta-casagrande.marcoecasagrande.workers.dev";   // 
 const DIE_REF = [["cafe", "Café da manhã", "☕"], ["almoco", "Almoço", "🍽️"], ["lanche", "Lanche", "🍎"], ["jantar", "Jantar", "🌙"], ["extra", "Outros", "🥤"]];
 const DIE_NUT = [["kcal", "Calorias", "kcal"], ["p", "Proteína", "g"], ["c", "Carboidrato", "g"], ["gd", "Gordura", "g"], ["fib", "Fibra", "g"]];
 let TACO = null, tacoP = null;
+/* Alimentos que a TACO não tem (valores por 100 g ou 100 ml; médias de rótulos brasileiros e da USDA FoodData Central).
+   [nome, categoria, kcal, proteína, carboidrato, gordura, fibra, unidade, porção, nome da porção, palavras extras para a busca] */
+const DIE_EXTRAS = [
+  ["Whey protein concentrado (pó)", "Suplementos", 400, 78, 9, 6, 0, "g", 30, "1 scoop", "proteina suplemento"],
+  ["Whey protein isolado (pó)", "Suplementos", 370, 88, 2, 1, 0, "g", 30, "1 scoop", "proteina suplemento"],
+  ["Albumina (clara de ovo em pó)", "Suplementos", 380, 80, 5, 0.5, 0, "g", 30, "1 dose", "proteina suplemento"],
+  ["Creatina", "Suplementos", 0, 0, 0, 0, 0, "g", 3, "1 dose", "suplemento"],
+  ["Barra de proteína", "Suplementos", 360, 30, 40, 10, 6, "g", 45, "1 barra", "proteina barrinha"],
+  ["Café coado, sem açúcar", "Bebidas", 1, 0.1, 0, 0, 0, "ml", 100, "1 xícara", "cafe preto filtrado"],
+  ["Café coado, com açúcar", "Bebidas", 21, 0.1, 5, 0, 0, "ml", 100, "1 xícara", "cafe preto filtrado adocado"],
+  ["Café expresso", "Bebidas", 9, 0.1, 1.7, 0.2, 0, "ml", 30, "1 dose", "cafe espresso"],
+  ["Café com leite integral (meio a meio)", "Bebidas", 31, 1.6, 2.4, 1.7, 0, "ml", 200, "1 caneca", "cafe pingado"],
+  ["Café com leite desnatado (meio a meio)", "Bebidas", 18, 1.7, 2.5, 0.1, 0, "ml", 200, "1 caneca", "cafe pingado"],
+  ["Leite integral", "Bebidas", 61, 3.2, 4.7, 3.3, 0, "ml", 200, "1 copo", "vaca"],
+  ["Leite semidesnatado", "Bebidas", 46, 3.3, 4.8, 1.5, 0, "ml", 200, "1 copo", "vaca"],
+  ["Leite desnatado", "Bebidas", 35, 3.4, 5, 0.1, 0, "ml", 200, "1 copo", "vaca"],
+  ["Bebida de amêndoas, sem açúcar", "Bebidas", 15, 0.5, 0.3, 1.2, 0.2, "ml", 200, "1 copo", "leite amendoa vegetal"],
+  ["Água de coco", "Bebidas", 19, 0.7, 3.7, 0.2, 1.1, "ml", 300, "1 garrafa", "agua coco"],
+  ["Suco de laranja natural", "Bebidas", 45, 0.7, 10.4, 0.2, 0.2, "ml", 250, "1 copo", "suco laranja"],
+  ["Chá, sem açúcar", "Bebidas", 1, 0, 0.2, 0, 0, "ml", 200, "1 xícara", "cha"],
+  ["Refrigerante zero", "Bebidas", 1, 0, 0, 0, 0, "ml", 350, "1 lata", "refri diet"],
+  ["Cerveja pilsen", "Bebidas alcoólicas", 43, 0.5, 3.6, 0, 0, "ml", 350, "1 lata", "cerveja alcool"],
+  ["Cerveja puro malte", "Bebidas alcoólicas", 45, 0.5, 3.6, 0, 0, "ml", 350, "1 lata", "cerveja alcool"],
+  ["Cerveja IPA", "Bebidas alcoólicas", 62, 0.6, 4.5, 0, 0, "ml", 350, "1 lata", "cerveja artesanal alcool"],
+  ["Cerveja sem álcool", "Bebidas alcoólicas", 22, 0.3, 4.8, 0, 0, "ml", 350, "1 lata", "cerveja zero"],
+  ["Chope", "Bebidas alcoólicas", 43, 0.5, 3.6, 0, 0, "ml", 300, "1 caneca", "chopp cerveja alcool"],
+  ["Vinho tinto seco", "Bebidas alcoólicas", 85, 0.1, 2.6, 0, 0, "ml", 150, "1 taça", "vinho alcool"],
+  ["Vinho branco seco", "Bebidas alcoólicas", 82, 0.1, 2.6, 0, 0, "ml", 150, "1 taça", "vinho alcool"],
+  ["Vinho rosé", "Bebidas alcoólicas", 72, 0.1, 2, 0, 0, "ml", 150, "1 taça", "vinho rose alcool"],
+  ["Espumante brut", "Bebidas alcoólicas", 76, 0.2, 1.5, 0, 0, "ml", 150, "1 taça", "espumante champagne prosecco alcool"],
+  ["Cachaça", "Bebidas alcoólicas", 231, 0, 0, 0, 0, "ml", 50, "1 dose", "pinga alcool destilado"],
+  ["Vodca", "Bebidas alcoólicas", 231, 0, 0, 0, 0, "ml", 50, "1 dose", "vodka alcool destilado"],
+  ["Uísque", "Bebidas alcoólicas", 250, 0, 0, 0, 0, "ml", 50, "1 dose", "whisky whiskey alcool destilado"],
+  ["Gim", "Bebidas alcoólicas", 231, 0, 0, 0, 0, "ml", 50, "1 dose", "gin alcool destilado"],
+  ["Tequila", "Bebidas alcoólicas", 231, 0, 0, 0, 0, "ml", 50, "1 dose", "alcool destilado"],
+  ["Rum", "Bebidas alcoólicas", 231, 0, 0, 0, 0, "ml", 50, "1 dose", "alcool destilado"],
+  ["Licor (média)", "Bebidas alcoólicas", 320, 0, 35, 0, 0, "ml", 30, "1 dose", "licor alcool"],
+  ["Caipirinha de limão", "Drinks", 115, 0, 14, 0, 0.3, "ml", 200, "1 copo", "caipirinha cachaca drink"],
+  ["Caipiroska / caipivodca", "Drinks", 115, 0, 14, 0, 0.3, "ml", 200, "1 copo", "caipiroska vodka drink"],
+  ["Gim-tônica", "Drinks", 84, 0, 6.3, 0, 0, "ml", 250, "1 copo", "gin tonica drink"],
+  ["Aperol spritz", "Drinks", 84, 0.1, 9, 0, 0, "ml", 200, "1 taça", "aperol spritz drink"],
+  ["Mojito", "Drinks", 90, 0, 11, 0, 0.2, "ml", 250, "1 copo", "mojito rum drink"],
+  ["Margarita", "Drinks", 140, 0, 11, 0, 0, "ml", 120, "1 taça", "margarita tequila drink"],
+  ["Piña colada", "Drinks", 174, 0.4, 22.7, 1.9, 0.3, "ml", 250, "1 copo", "pina colada rum coco drink"],
+  ["Cuba libre", "Drinks", 90, 0, 8, 0, 0, "ml", 250, "1 copo", "cuba libre rum coca drink"],
+  ["Limonada com açúcar", "Bebidas", 40, 0.1, 10, 0, 0.1, "ml", 300, "1 copo", "limonada suco limao"],
+  ["Chá mate gelado, adoçado", "Bebidas", 28, 0, 7, 0, 0, "ml", 300, "1 copo", "mate cha gelado"],
+  ["Energético", "Bebidas", 45, 0, 11, 0, 0, "ml", 250, "1 lata", "energetico red bull monster"],
+  ["Energético sem açúcar", "Bebidas", 3, 0, 0.5, 0, 0, "ml", 250, "1 lata", "energetico zero"],
+  ["Isotônico", "Bebidas", 24, 0, 6, 0, 0, "ml", 500, "1 garrafa", "isotonico gatorade"],
+  ["Iogurte grego natural, sem açúcar", "Laticínios", 97, 9, 4, 5, 0, "g", 100, "1 pote", "iogurte grego"],
+  ["Iogurte grego tradicional (adoçado)", "Laticínios", 130, 4.5, 16, 5.5, 0, "g", 100, "1 pote", "iogurte grego"],
+  ["Iogurte proteico", "Laticínios", 64, 10, 5, 0.4, 0, "g", 250, "1 garrafa", "iogurte proteina"],
+  ["Queijo cottage", "Laticínios", 98, 11, 3.4, 4.3, 0, "g", 50, "2 colheres", "queijo cottage"],
+  ["Requeijão cremoso", "Laticínios", 250, 8.7, 3, 22.7, 0, "g", 30, "1 colher", "requeijao"],
+  ["Requeijão cremoso light", "Laticínios", 180, 11, 3.7, 13.3, 0, "g", 30, "1 colher", "requeijao"],
+  ["Peito de peru defumado (fatiado)", "Carnes", 103, 16.5, 4, 2.3, 0, "g", 40, "4 fatias", "peito peru frios"],
+  ["Tilápia, filé, grelhado", "Pescados", 128, 26, 0, 2.7, 0, "g", 120, "1 filé", "tilapia peixe"],
+  ["Atum em lata, em água (drenado)", "Pescados", 108, 25, 0, 0.8, 0, "g", 60, "½ lata", "atum peixe"],
+  ["Crepioca (1 ovo + 2 colheres de goma)", "Preparações", 200, 9, 24.9, 6.9, 0, "g", 70, "1 crepioca", "crepioca tapioca ovo"],
+  ["Tapioca simples (goma hidratada)", "Preparações", 240, 0, 59, 0, 0.5, "g", 50, "1 tapioca", "tapioca goma"],
+  ["Granola", "Cereais", 420, 9, 68, 12, 7, "g", 40, "4 colheres", "granola"],
+  ["Pasta de amendoim integral", "Oleaginosas", 588, 25, 20, 50, 6, "g", 15, "1 colher", "pasta amendoim"],
+  ["Wrap / rap10 integral", "Pães", 286, 8.3, 53, 5, 6, "g", 36, "1 unidade", "wrap rap10 tortilha"],
+  ["Biscoito de arroz", "Cereais", 387, 8.2, 81, 2.8, 4.2, "g", 9, "1 unidade", "biscoito arroz"],
+  ["Mel", "Açúcares", 304, 0.3, 82, 0, 0.2, "g", 15, "1 colher", "mel"],
+  ["Chocolate 70% cacau", "Açúcares", 598, 7.8, 46, 43, 11, "g", 25, "4 quadrados", "chocolate amargo"],
+  ["Adoçante", "Açúcares", 0, 0, 0, 0, 0, "g", 1, "1 sachê", "adocante"],
+];
 function tacoCarregar() {
   if (TACO || tacoP) return tacoP;
-  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], k: normTxt(a[0]) })); if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
+  tacoP = fetch("taco.json").then(r => r.json()).then(j => { TACO = [...DIE_EXTRAS.map(a => ({ n: a[0], cat: a[1], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], u: a[7], por: a[8], pl: a[9], k: normTxt(a[0] + " " + a[10]) })), ...j.a.map(a => ({ n: a[0], cat: j.cats[a[1]], kcal: a[2], p: a[3], c: a[4], gd: a[5], fib: a[6], sod: a[7], k: normTxt(a[0]) }))]; if (S.view === "dieta") renderDieta(); }).catch(() => { tacoP = null; });
   return tacoP;
 }
 const dieR1 = v => Math.round(v * 10) / 10;
@@ -3834,7 +3903,7 @@ function renderDieta() {
     const exp = aberto || (S.dieFotoRef && S.dieFotoRef.ref === r && S.dieFotoRef.escolha) || dieSecAberta()[r];   // refeição aberta ou fechada
     return `<section class="card die-ref ${exp ? "" : "fechada"}"><button class="die-rh" data-diesec="${r}" aria-expanded="${!!exp}"><b>${ic} ${nome}</b><span class="muted num">${l.length ? `${l.length} ${l.length > 1 ? "itens" : "item"} · ${dieFmt("kcal", s.kcal)} kcal` : "vazio"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     ${exp ? `
-    ${l.map(x => `<div class="die-it"><div><b>${esc(x.nome)}</b><small class="muted num">${x.g ? kg(x.g) + " g · " : ""}P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}${x.fonte === "foto" ? " · 📷" : ""}</small></div><b class="num">${dieFmt("kcal", x.kcal)}</b><button class="btn small die-del ${S.dieDel === x.id ? "danger" : ""}" data-diedel="${x.id}" aria-label="Excluir ${esc(x.nome)}">${S.dieDel === x.id ? "Excluir?" : "×"}</button></div>`).join("")}
+    ${l.map(x => `<div class="die-it"><div><b>${esc(x.nome)}</b><small class="muted num">${x.g ? kg(x.g) + " " + (x.unid || "g") + " · " : ""}P ${dieFmt("p", x.p)} · C ${dieFmt("c", x.c)} · G ${dieFmt("gd", x.gd)}${x.fonte === "foto" ? " · 📷" : ""}</small></div><b class="num">${dieFmt("kcal", x.kcal)}</b><button class="btn small die-del ${S.dieDel === x.id ? "danger" : ""}" data-diedel="${x.id}" aria-label="Excluir ${esc(x.nome)}">${S.dieDel === x.id ? "Excluir?" : "×"}</button></div>`).join("")}
     ${dieFotosHtml(l)}
     ${aberto ? dieFormHtml(F) : S.dieFotoRef && S.dieFotoRef.ref === r && S.dieFotoRef.escolha ? `<div class="die-add die-orig"><span class="muted" style="font-size:13px">${S.dieFotoRef.rot ? "Foto do rótulo:" : "Foto do prato:"}</span><button class="btn small primary" data-diesrc="cam">📷 Câmera</button><button class="btn small primary" data-diesrc="gal">🖼️ Galeria</button><button class="btn small" data-diesrc="x">Cancelar</button></div>` : `<div class="die-add"><button class="btn small" data-dieadd="${r}">+ Alimento</button><button class="btn small" data-diefoto="${r}" ${DIETA_API ? "" : "disabled title=\"Foto ainda não ligada\""}>📷 Foto do prato</button><button class="btn small" data-dierot="${r}" ${DIETA_API ? "" : "disabled"}>🏷️ Rótulo</button></div>`}` : ""}
     </section>`; }).join("")}
@@ -3888,14 +3957,17 @@ function dieFormHtml(F) {
     <div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small primary" data-dieact="livreok">Salvar</button></div></div>`;
   const a = F.sel != null && TACO ? TACO[F.sel] : null, g = num(F.g) || 0, v = a && g ? dieCalc(a, g) : null;
   if (a) return `<div class="die-form"><div class="eyebrow">${esc(a.cat)}</div><b>${esc(a.n)}</b>
-    <div class="die-gram"><label class="f">Quantidade (g)<input id="die-g" inputmode="decimal" value="${esc(F.g || "")}"></label><div class="die-chips">${[50, 100, 150, 200, 300].map(n => `<button class="btn small" data-dieg="${n}">${n} g</button>`).join("")}</div></div>
-    <div class="die-prev num">${v ? `<b>${v.kcal} kcal</b> · P ${dieFmt("p", v.p)} g · C ${dieFmt("c", v.c)} g · G ${dieFmt("gd", v.gd)} g · fibra ${dieFmt("fib", v.fib)} g` : "Informe a quantidade em gramas"}</div>
+    <div class="die-gram"><label class="f">Quantidade (${a.u || "g"})<input id="die-g" inputmode="decimal" value="${esc(F.g || "")}"></label><div class="die-chips">${a.por ? `<button class="btn small" data-dieg="${a.por}">${esc(a.pl)} (${kg(a.por)} ${a.u || "g"})</button>` : ""}${(a.u === "ml" ? [100, 200, 300] : [50, 100, 150, 200, 300]).filter(n => n !== a.por).map(n => `<button class="btn small" data-dieg="${n}">${n} ${a.u || "g"}</button>`).join("")}</div></div>
+    <div class="die-prev num">${v ? `<b>${v.kcal} kcal</b> · P ${dieFmt("p", v.p)} g · C ${dieFmt("c", v.c)} g · G ${dieFmt("gd", v.gd)} g · fibra ${dieFmt("fib", v.fib)} g` : `Informe a quantidade em ${a.u === "ml" ? "ml" : "gramas"}`}</div>
     <div class="die-add"><button class="btn small" data-dieact="volta">‹ Trocar</button><button class="btn small primary" data-dieact="ok" ${v ? "" : "disabled"}>Salvar</button></div></div>`;
-  const res = dieBusca(F.q || "");
-  return `<div class="die-form"><label class="f">Buscar alimento<input id="die-q" value="${esc(F.q || "")}" placeholder="ex.: arroz, frango grelhado, banana" autocomplete="off"></label>
-    ${!TACO ? `<p class="muted">Carregando a tabela de alimentos…</p>` : F.q && !res.length ? `<p class="muted" style="font-size:13px">Nada na tabela com “${esc(F.q)}”. Tente outra palavra ou cadastre à mão.</p>` : ""}
-    <div class="die-res">${res.map(a => `<button data-diesel="${TACO.indexOf(a)}"><b>${esc(a.n)}</b><small class="num">${a.kcal} kcal · P ${a.p} · C ${a.c} · G ${a.gd} /100 g</small></button>`).join("")}</div>
+  return `<div class="die-form"><label class="f">Buscar alimento<input id="die-q" value="${esc(F.q || "")}" placeholder="ex.: arroz, whey, café coado, banana" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+    <div id="die-resbox">${dieResHtml(F)}</div>
     <div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small" data-dieact="livre">Cadastrar à mão</button></div></div>`;
+}
+function dieResHtml(F) {   // só a lista de resultados: é trocada sozinha enquanto digita, sem mexer no campo (no iPhone, redesenhar o campo bagunça o teclado)
+  const res = dieBusca(F.q || "");
+  return `${!TACO ? `<p class="muted">Carregando a tabela de alimentos…</p>` : F.q && !res.length ? `<p class="muted" style="font-size:13px">Nada na tabela com “${esc(F.q)}”. Tente outra palavra ou cadastre à mão.</p>` : ""}
+    <div class="die-res">${res.map(a => `<button data-diesel="${TACO.indexOf(a)}"><b>${esc(a.n)}</b><small class="num">${a.kcal} kcal · P ${a.p} · C ${a.c} · G ${a.gd} /100 ${a.u || "g"}</small></button>`).join("")}</div>`;
 }
 function dieSalvar(v) {
   const id = uid(), doc = { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: S.dieForm?.ref || "extra", criado: new Date().toISOString(), ...v };
@@ -3964,7 +4036,7 @@ function dieClick(t, d) {
   if (d.dieporc && S.dieForm) { S.dieForm.porc = +d.dieporc; const r = document.getElementById("die-porc"); if (r) r.value = d.dieporc; diePorcPinta(); return true; }
   if (d.diesrc) { if (d.diesrc === "x") { S.dieFotoRef = null; renderDieta(); return true; }
     if (S.dieFotoRef) S.dieFotoRef.escolha = false; dieArquivo(d.diesrc === "gal").click(); return true; }
-  if (d.diesel) { S.dieForm = { ...S.dieForm, sel: +d.diesel, g: S.dieForm.g || "100", foco: false }; renderDieta(); requestAnimationFrame(() => document.getElementById("die-g")?.select()); return true; }
+  if (d.diesel) { const a = TACO[+d.diesel]; S.dieForm = { ...S.dieForm, sel: +d.diesel, g: String(a?.por || 100), foco: false }; renderDieta(); requestAnimationFrame(() => document.getElementById("die-g")?.select()); return true; }
   if (d.dieg) { S.dieForm.g = d.dieg; renderDieta(); return true; }
   if (d.diedel) { if (S.dieDel === d.diedel) { const id = d.diedel, fo = (S.dieta || []).find(x => x.id === id)?.fotoId; S.dieDel = null; S.dieta = (S.dieta || []).filter(x => x.id !== id); remove(C("dieta"), id); if (fo && !S.dieta.some(x => x.fotoId === fo)) dieFotoApagar(fo); toast("Alimento excluído"); } else { S.dieDel = d.diedel; clearTimeout(S.dieDelT); S.dieDelT = setTimeout(() => { S.dieDel = null; if (S.view === "dieta") renderDieta(); }, 4000); } renderDieta(); return true; }
   const a = d.dieact; if (!a) return false;
@@ -3972,7 +4044,7 @@ function dieClick(t, d) {
   if (a === "x") S.dieForm = null;
   else if (a === "volta") { F.sel = null; F.foco = true; }
   else if (a === "livre") S.dieForm = { ref: F.ref, modo: "livre", nome: F.q || "" };
-  else if (a === "ok") { const x = TACO[F.sel], g = num(F.g); if (x && g) { dieSalvar({ nome: x.n, g, ...dieCalc(x, g), fonte: "taco" }); toast("Adicionado"); S.dieForm = null; } }
+  else if (a === "ok") { const x = TACO[F.sel], g = num(F.g); if (x && g) { dieSalvar({ nome: x.n, g, ...dieCalc(x, g), fonte: x.u || x.por ? "lista" : "taco", ...(x.u === "ml" ? { unid: "ml" } : {}) }); toast("Adicionado"); S.dieForm = null; } }
   else if (a === "livreok") { const v = { nome: (F.nome || "").trim() || "Alimento", g: num(F.g) || 0 }; for (const [k] of DIE_NUT) v[k] = num(F[k]) || 0; if (!v.kcal && !v.p && !v.c && !v.gd) { toast("Preencha pelo menos as calorias"); return true; } dieSalvar({ ...v, fonte: "manual" }); toast("Adicionado"); S.dieForm = null; }
   else if (a === "fotook") { const sel = F.itens.filter(x => x.on); let fotoId = null;
     if (F.foto && sel.length) { fotoId = uid(); (S.dieFotos ||= {})[fotoId] = F.foto; save(C("dieta_fotos"), fotoId, { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: F.ref, img: F.foto, criado: new Date().toISOString() }); }
@@ -3982,7 +4054,7 @@ function dieClick(t, d) {
 }
 app.addEventListener("input", e => {
   if (S.view !== "dieta" || !S.dieForm) return; const t = e.target, F = S.dieForm;
-  if (t.id === "die-q") { F.q = t.value; F.foco = true; clearTimeout(S.dieQT); S.dieQT = setTimeout(renderDieta, 180); return; }
+  if (t.id === "die-q") { F.q = t.value; F.foco = true; clearTimeout(S.dieQT); S.dieQT = setTimeout(() => { const b = document.getElementById("die-resbox"); if (b) b.innerHTML = dieResHtml(F); }, 180); return; }
   if (t.id === "die-g") { F.g = t.value; const a = TACO && TACO[F.sel], g = num(t.value), p = document.querySelector(".die-prev"), ok = document.querySelector('[data-dieact="ok"]');
     if (p) { const v = a && g ? dieCalc(a, g) : null; p.innerHTML = v ? `<b>${v.kcal} kcal</b> · P ${dieFmt("p", v.p)} g · C ${dieFmt("c", v.c)} g · G ${dieFmt("gd", v.gd)} g · fibra ${dieFmt("fib", v.fib)} g` : "Informe a quantidade em gramas"; }
     if (ok) ok.disabled = !(a && g); return; }
@@ -3991,7 +4063,7 @@ app.addEventListener("input", e => {
   if (t.id === "die-porc" && F.itens) { F.porc = +t.value; diePorcPinta(); return; }
   if (t.dataset.diefg != null && F.itens) { const x = F.itens[+t.dataset.diefg], g = num(t.value);   // mudar os gramas recalcula na proporção
     if (x && x.base && x.base.g && g) { const f = g / x.base.g; x.g = g; x.kcal = Math.round(x.base.kcal * f); for (const k of ["p", "c", "gd", "fib"]) x[k] = dieR1(x.base[k] * f); }
-    clearTimeout(S.dieQT); S.dieQT = setTimeout(() => { renderDieta(); const i = document.querySelector(`[data-diefg="${t.dataset.diefg}"]`); if (i) { i.focus(); const v = i.value; i.value = ""; i.value = v; } }, 700); }
+    diePorcPinta(); }   // atualiza os números no lugar, sem redesenhar o campo
 });
 app.addEventListener("change", e => {
   if (S.view !== "dieta") return; const t = e.target;
