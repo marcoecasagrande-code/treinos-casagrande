@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       chave: { description: "Só mostrar a chave pública VAPID (sim)", required: false }
+      teste: { description: "Mandar um aviso de teste (sim)", required: false }
 concurrency: avisos-financeiro
 jobs:
   avisar:
@@ -21,3 +22,4 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           MOSTRAR_CHAVE: ${{ github.event.inputs.chave }}
+          TESTE: ${{ github.event.inputs.teste }}

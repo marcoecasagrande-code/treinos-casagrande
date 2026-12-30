@@ -38,6 +38,7 @@ const vistos = new Set(est ? est.vistos || [] : itens.map(i => i.id));
 const novos = itens.filter(i => !vistos.has(i.id));
 console.log(`${itens.length} pendente(s), ${novos.length} novo(s)${est ? "" : " (primeira rodada: só anota)"}`);
 const subs = docs.filter(x => x.kind === "push" && x.sub && x.sub.endpoint);
+if (process.env.TESTE && subs.length) novos.splice(0, novos.length, { id: "teste", tipo: "conta", txt: "Teste de aviso do Financeiro Casagrande", quem: "Claude" });
 if (novos.length && subs.length) {
   const um = novos.length === 1, n = novos[0];
   const title = um ? (n.tipo === "servico" ? "❗ Serviço registrado" : "❗ Conta registrada") : `❗ ${novos.length} registros novos`;
@@ -49,4 +50,5 @@ if (novos.length && subs.length) {
   }
 }
 for (const i of itens) vistos.add(i.id);
+console.log(subs.length + " celular(es) com avisos ativados");
 await estRef.set({ vistos: [...vistos].slice(-800), em: agora });
