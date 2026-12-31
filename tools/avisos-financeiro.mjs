@@ -17,7 +17,7 @@ const snap = await db.collection("faturas").get();
 const docs = snap.docs.map(x => ({ id: x.id, ...x.data() }));
 const st = docs.find(x => x.id === "settings") || {}, eq = st.equipe || {};
 const pessoas = eq.pessoas || [], pag = eq.pag || {}, agora = Date.now(), jan = 60 * 86400000;
-const quemOk = q => q === "Moema" || q === "Marco";
+const quemOk = () => true; // registros de todos
 const addMes = (m, k) => { const [y, mm] = m.split("-").map(Number); const t = y * 12 + mm - 1 + k; return Math.floor(t / 12) + "-" + String(t % 12 + 1).padStart(2, "0"); };
 const mesTxt = m => ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][+m.slice(5, 7) - 1];
 const itens = [];
@@ -42,7 +42,7 @@ if (process.env.TESTE && subs.length) novos.splice(0, novos.length, { id: "teste
 if (novos.length && subs.length) {
   const um = novos.length === 1, n = novos[0];
   const title = um ? (n.tipo === "servico" ? "❗ Serviço registrado" : "❗ Conta registrada") : `❗ ${novos.length} registros novos`;
-  const body = um ? `${n.txt} · por ${n.quem}` : novos.slice(0, 4).map(i => i.txt).join("\n");
+  const body = um ? `${n.txt}${n.quem ? " · por " + n.quem : ""}` : novos.slice(0, 4).map(i => i.txt).join("\n");
   const payload = JSON.stringify({ title, body, n: itens.length, tag: "financeiro-registros" });
   for (const s of subs) {
     try { await webpush.sendNotification(s.sub, payload, { TTL: 86400 }); console.log("✓ enviado", s.id); }
