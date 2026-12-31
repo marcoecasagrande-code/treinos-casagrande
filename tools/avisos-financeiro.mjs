@@ -50,6 +50,29 @@ if (novos.length && subs.length) {
     catch (e) { console.log("✗", s.id, e.statusCode || e.message); if (e.statusCode === 404 || e.statusCode === 410) await db.collection("faturas").doc(s.id).delete(); }
   }
 }
+// pagamentos atrasados das funcionárias (CLT): avisa só os celulares da Moema
+const hojeBR = new Date(agora - 3 * 3600000).toISOString().slice(0, 10), mesAtual = hojeBR.slice(0, 7), mesAnt = addMes(mesAtual, -1);
+const D = st.docs || {}, ativas = new Set(D.ativas || []), dados = eq.dados || {};
+const clts = [...(D.ents || []).filter(e => e && e.k === "e" && ativas.has(e.id)).map(e => ({ id: e.id, nome: e.nome })), ...pessoas.filter(p => p.tipo === "clt" && p.ativo !== false)];
+const NOMES = { sal1: "2ª parcela do salário + vale-transporte", sal2: "adiantamento do dia 15", dae: "DAE do eSocial", fgts: "FGTS" };
+const vence = (c, mm) => mm + "-" + (c === "sal2" ? "15" : c === "dae" || c === "fgts" ? "07" : "01");
+const atrasos = [];
+for (const c of clts) {
+  const E = dados[c.id] || {}, P = E.pagos || {}, adm = (E.admissao || "").slice(0, 7);
+  for (const [mm, k] of [[mesAnt, "sal2"], [mesAtual, "sal1"], [mesAtual, "sal2"], [mesAtual, "dae"], [mesAtual, "fgts"]])
+    if ((!adm || adm <= mm) && vence(k, mm) < hojeBR && !(P[mm] || {})[k]) atrasos.push({ id: `atr-${c.id}-${mm}-${k}`, txt: `${(c.nome || "").split(" ")[0]} · ${NOMES[k]} (venceu ${vence(k, mm).slice(8, 10)}/${vence(k, mm).slice(5, 7)})` });
+}
+const atrVistos = new Set(est ? est.atrasosVistos || [] : atrasos.map(i => i.id));
+const atrNovos = atrasos.filter(i => !atrVistos.has(i.id)), subsMoema = subs.filter(s => (s.quem || "").toLowerCase() === "moema");
+console.log(`${atrasos.length} pagamento(s) de funcionária atrasado(s), ${atrNovos.length} novo(s); ${subsMoema.length} celular(es) da Moema`);
+if (atrNovos.length && subsMoema.length) {
+  const payload = JSON.stringify({ title: atrNovos.length === 1 ? "⚠️ Pagamento atrasado" : `⚠️ ${atrNovos.length} pagamentos atrasados`, body: atrNovos.slice(0, 4).map(i => i.txt).join("\n"), n: atrasos.length, tag: "financeiro-atrasos" });
+  for (const s of subsMoema) {
+    try { await webpush.sendNotification(s.sub, payload, { TTL: 86400 }); console.log("✓ atraso enviado", s.id); }
+    catch (e) { console.log("✗", s.id, e.statusCode || e.message); if (e.statusCode === 404 || e.statusCode === 410) await db.collection("faturas").doc(s.id).delete(); }
+  }
+}
+for (const i of atrasos) if (subsMoema.length || !est) atrVistos.add(i.id);
 for (const i of itens) vistos.add(i.id);
 console.log(subs.length + " celular(es) com avisos ativados");
-await estRef.set({ vistos: [...vistos].slice(-800), em: agora });
+await estRef.set({ vistos: [...vistos].slice(-800), atrasosVistos: [...atrVistos].slice(-400), em: agora });
