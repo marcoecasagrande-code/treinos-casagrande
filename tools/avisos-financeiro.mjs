@@ -39,6 +39,11 @@ const vistos = new Set(est ? est.vistos || [] : itens.map(i => i.id));
 const novos = itens.filter(i => !vistos.has(i.id));
 console.log(`${itens.length} pendente(s), ${novos.length} novo(s)${est ? "" : " (primeira rodada: só anota)"}`);
 const subs = docs.filter(x => x.kind === "push" && x.sub && x.sub.endpoint);
+if (process.env.TESTE === "atraso") { // simulação: mostra como chega o aviso de pagamento atrasado, sem mexer em nada
+  const payload = JSON.stringify({ title: "⚠️ Pagamento atrasado (simulação)", body: "Eliana · adiantamento do dia 15 (venceu 15/01)", n: 1, tag: "financeiro-atrasos" });
+  for (const s of subs) { try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); console.log("✓ simulação enviada", s.id, s.quem || "?"); } catch (e) { console.log("✗", s.id, e.statusCode || e.message); } }
+  process.exit(0);
+}
 if (process.env.TESTE && subs.length) novos.splice(0, novos.length, { id: "teste", tipo: "conta", txt: "Teste de aviso do Financeiro Casagrande", quem: "Claude" });
 if (novos.length && subs.length) {
   const um = novos.length === 1, n = novos[0];
