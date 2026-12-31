@@ -33,6 +33,7 @@ for (const p of pessoas) {
     for (const s of r.svLog || []) if (quemOk(s.criadoPor) && agora - (+s.criadoEm || 0) < jan && !(ms[mp] && ms[mp].pago)) itens.push({ id: s.id, tipo: "servico", txt: p.nome + " · atendimento", quem: s.criadoPor });
   }
 }
+for (const a of eq.avulsas || []) if (!a.pago && agora - (+a.criadoEm || 0) < jan) itens.push({ id: a.id, tipo: "conta", txt: "Conta avulsa: " + a.nome + (a.valor ? " · R$ " + (+a.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""), quem: a.criadoPor });
 const estRef = db.collection("push_estado").doc("financeiro"), est = (await estRef.get()).data();
 const vistos = new Set(est ? est.vistos || [] : itens.map(i => i.id));
 const novos = itens.filter(i => !vistos.has(i.id));
