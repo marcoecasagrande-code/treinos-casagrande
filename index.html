@@ -852,6 +852,8 @@ body.cor-ro [data-provakm]{pointer-events:none}body.cor-ro [data-provakm]:not([a
 .die-ref.fechada,.die-bal.fechada{padding-top:12px;padding-bottom:12px} .die-ref:not(.fechada) .die-rh{margin-bottom:6px}
 .die-pseg{display:grid;grid-template-columns:repeat(3,1fr)} .die-pseg button[aria-pressed="true"]{color:var(--accent)}
 .die-obj{display:grid;grid-template-columns:repeat(3,1fr)} .die-obj.dois{grid-template-columns:1fr 1fr} .die-obj button{font-size:12px;padding-left:4px;padding-right:4px;white-space:nowrap}
+.die-fstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory} .die-fstrip img{height:150px;width:auto;max-width:78%;border-radius:12px;object-fit:cover;scroll-snap-align:start;flex:none} .die-fstrip.um img{width:100%;max-width:100%;height:auto;max-height:220px}
+.die-mais{align-items:center;margin:-2px 0 2px} .die-fnum{display:inline-block;font-size:10px;font-weight:700;color:var(--accent);margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
 .die-porc{display:grid;gap:6px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:12px}
 .die-porc #die-plab{font:800 22px/1 var(--display);color:var(--accent)}
 .die-porc input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;touch-action:pan-y}
@@ -4044,8 +4046,8 @@ function dieAbrir(q) {
 function dieSecAberta() { if (!S.dieSec) { try { S.dieSec = JSON.parse(localStorage.getItem("dieSec") || "{}"); } catch { S.dieSec = {}; } } return S.dieSec; }
 function dieArquivo(gal) {   // os campos de arquivo ficam fora da tela redesenhada, para a escolha não se perder
   const id = gal ? "die-gal" : "die-file"; let f = document.getElementById(id);
-  if (!f) { f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.id = id; f.hidden = true; if (!gal) f.setAttribute("capture", "environment");
-    f.addEventListener("change", () => { const a = f.files && f.files[0]; if (a && S.dieFotoRef) { const { ref, rot } = S.dieFotoRef; dieFotoEnviar(a, ref, rot); } f.value = ""; });
+  if (!f) { f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.id = id; f.hidden = true; if (!gal) f.setAttribute("capture", "environment"); else f.multiple = true;   // na galeria dá para escolher várias de uma vez
+    f.addEventListener("change", () => { const a = [...(f.files || [])]; if (a.length && S.dieFotoRef) { const { ref, rot, juntar } = S.dieFotoRef; dieFotoEnviar(a, ref, rot, juntar); } f.value = ""; });
     document.body.appendChild(f); }
   return f;
 }
@@ -4061,14 +4063,17 @@ function diePorcPinta() {   // atualiza os números enquanto arrasta, sem redese
 }
 function dieFormHtml(F) {
   if (F.modo === "foto") {
-    if (F.carregando) return `<div class="die-form"><div class="die-load">📷 ${F.rot ? "Lendo o rótulo" : "Analisando o prato"}… pode levar uns segundos.</div><button class="btn small" data-dieact="x">Cancelar</button></div>`;
+    if (F.carregando) return `<div class="die-form"><div class="die-load">📷 ${F.rot ? "Lendo o rótulo" : "Analisando"}${F.total > 1 ? ` as fotos (${Math.min(F.feito + 1, F.total)} de ${F.total})` : F.rot ? "" : " o prato"}… pode levar uns segundos.</div><button class="btn small" data-dieact="x">Cancelar</button></div>`;
     if (F.erro) return `<div class="die-form"><p class="die-erro">${esc(F.erro)}</p><div class="die-add"><button class="btn small" data-dieact="x">Fechar</button><button class="btn small" data-diefoto="${F.ref}">Tentar outra foto</button></div></div>`;
     const pf = (F.rot ? 100 : F.porc ?? 100) / 100, sel = F.itens.filter(x => x.on), s = dieSoma(sel.map(x => dieEsc(x, pf)));
-    return `<div class="die-form">${F.foto ? `<img class="die-fprev" src="${F.foto}" alt="Foto enviada">` : ""}<div class="eyebrow">${F.rot ? "Rótulo lido" : "O que o Claude viu na foto"}</div>${F.obs ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">${esc(F.obs)}</p>` : ""}
+    const nf = (F.fotos || []).length;
+    return `<div class="die-form"><div class="die-fstrip ${nf === 1 ? "um" : ""}">${(F.fotos || []).map((u, i) => `<img src="${u}" alt="Foto ${i + 1}">`).join("")}</div>
+      <div class="die-add die-mais"><span class="muted" style="font-size:12px">${nf > 1 ? nf + " fotos" : "Mais uma foto?"}</span><button class="btn small" data-diemais="cam">📷 Câmera</button><button class="btn small" data-diemais="gal">🖼️ Galeria</button></div>
+      <div class="eyebrow">${F.rot ? "Rótulo lido" : nf > 1 ? "O que o Claude viu nas fotos" : "O que o Claude viu na foto"}</div>${F.obs ? `<p class="muted" style="font-size:13px;margin:4px 0 8px">${esc(F.obs)}</p>` : ""}${F.aviso ? `<p class="die-erro" style="font-size:13px">${esc(F.aviso)}</p>` : ""}
       ${F.rot ? "" : `<div class="die-porc"><div class="row between"><b>Quanto do prato você comeu?</b><b class="num" id="die-plab">${Math.round(pf * 100)}%</b></div>
         <input type="range" id="die-porc" min="5" max="100" step="5" value="${Math.round(pf * 100)}" aria-label="Porcentagem do prato que você comeu" style="--p:${(pf * 100 - 5) / 95 * 100}%">
         <div class="die-pmarc">${[[25, "¼"], [50, "½"], [75, "¾"], [100, "tudo"]].map(([v, l]) => `<button type="button" data-dieporc="${v}" style="left:calc(14px + (100% - 28px) * ${(v - 5) / 95})" aria-label="${v}%">${l}</button>`).join("")}</div></div>`}
-      ${F.rot ? "" : `<div class="die-gtit">gramas no prato</div>`}${F.itens.map((x, i) => `<label class="die-fit"><input type="checkbox" data-diefi="${i}" ${x.on ? "checked" : ""}><span><b>${esc(x.nome)}</b><small class="muted num" data-diepk="${i}">${dieItemTxt(x, pf)}</small></span><span class="die-g"><input inputmode="decimal" data-diefg="${i}" value="${x.g ? kg(x.g) : ""}" aria-label="Gramas de ${esc(x.nome)}"><i>${x.unid || "g"}</i></span></label>`).join("")}
+      ${F.rot ? "" : `<div class="die-gtit">gramas no prato</div>`}${F.itens.map((x, i) => `<label class="die-fit"><input type="checkbox" data-diefi="${i}" ${x.on ? "checked" : ""}><span><b>${esc(x.nome)}</b>${nf > 1 ? `<small class="die-fnum">foto ${x.fi + 1}</small>` : ""}<small class="muted num" data-diepk="${i}">${dieItemTxt(x, pf)}</small></span><span class="die-g"><input inputmode="decimal" data-diefg="${i}" value="${x.g ? kg(x.g) : ""}" aria-label="Gramas de ${esc(x.nome)}"><i>${x.unid || "g"}</i></span></label>`).join("")}
       <div class="row between" style="margin-top:8px"><span class="muted num" id="die-ptot">${dieTotTxt(s, pf)}</span><div class="die-add"><button class="btn small" data-dieact="x">Cancelar</button><button class="btn small primary" data-dieact="fotook" ${sel.length ? "" : "disabled"}>Salvar ${sel.length}</button></div></div></div>`;
   }
   if (F.modo === "livre") return `<div class="die-form"><div class="eyebrow">Cadastro manual</div>
@@ -4116,27 +4121,35 @@ function dieVer(id) {
   document.body.appendChild(o);
 }
 function dieFotoApagar(id) { S.dieFotos[id] = null; remove(C("dieta_fotos"), id); }
-async function dieFotoEnviar(file, ref, rot) {
-  S.dieForm = { ref, modo: "foto", rot, carregando: true }; renderDieta();
-  let foto = "";
-  try {
-    const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
-    const m = 1280, s = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement("canvas");
-    cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    const b64 = cv.toDataURL("image/jpeg", .82).split(",")[1];
-    const k = Math.min(1, 800 / Math.max(img.width, img.height)), cm = document.createElement("canvas");
-    cm.width = Math.round(img.width * k); cm.height = Math.round(img.height * k); cm.getContext("2d").drawImage(img, 0, 0, cm.width, cm.height);
-    foto = cm.toDataURL("image/jpeg", .72);
-    const u = window.firebase && firebase.auth().currentUser; if (!u) throw new Error("Entre com sua conta para usar a foto.");
-    const tok = await u.getIdToken();
-    const r = await fetch(DIETA_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ imagem: b64, modo: rot ? "rotulo" : "prato" }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.erro || "O serviço da foto não respondeu. Tente de novo.");
-    const itens = (j.itens || []).map(x => ({ nome: String(x.nome || "Alimento"), g: +x.g || 0, kcal: +x.kcal || 0, p: +x.p || 0, c: +x.c || 0, gd: +x.gd || 0, fib: +x.fib || 0, on: true }));
-    if (!itens.length) throw new Error(j.obs || "Não reconheci alimentos nesta foto. Tente com mais luz e o prato inteiro aparecendo.");
-    for (const x of itens) x.base = { g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib };
-    S.dieForm = { ref, modo: "foto", rot, itens, obs: j.obs || "", foto };
-  } catch (e) { S.dieForm = { ref, modo: "foto", rot, erro: e.message || "Não deu para analisar a foto." }; }
+async function dieFotoUma(file, rot) {   // reduz a foto, manda para o Claude e devolve { foto, itens, obs }
+  const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
+  const m = 1280, s = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+  cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+  const b64 = cv.toDataURL("image/jpeg", .82).split(",")[1];
+  const k = Math.min(1, 800 / Math.max(img.width, img.height)), cm = document.createElement("canvas");
+  cm.width = Math.round(img.width * k); cm.height = Math.round(img.height * k); cm.getContext("2d").drawImage(img, 0, 0, cm.width, cm.height);
+  const foto = cm.toDataURL("image/jpeg", .72);
+  const u = window.firebase && firebase.auth().currentUser; if (!u) throw new Error("Entre com sua conta para usar a foto.");
+  const tok = await u.getIdToken();
+  const r = await fetch(DIETA_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ imagem: b64, modo: rot ? "rotulo" : "prato" }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || "O serviço da foto não respondeu. Tente de novo.");
+  const itens = (j.itens || []).map(x => ({ nome: String(x.nome || "Alimento"), g: +x.g || 0, kcal: +x.kcal || 0, p: +x.p || 0, c: +x.c || 0, gd: +x.gd || 0, fib: +x.fib || 0, on: true }));
+  for (const x of itens) x.base = { g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib };
+  return { foto, itens, obs: j.obs || "" };
+}
+async function dieFotoEnviar(files, ref, rot, juntar) {   // uma ou várias fotos; "juntar" soma às que já estão na tela
+  files = [].concat(files).slice(0, 6);
+  const antes = juntar && S.dieForm && S.dieForm.modo === "foto" && S.dieForm.itens ? S.dieForm : null;
+  const fotos = antes ? [...(antes.fotos || [])] : [], itens = antes ? [...antes.itens] : [], obs = antes && antes.obs ? [antes.obs] : [], erros = [];
+  S.dieForm = { ref, modo: "foto", rot, carregando: true, total: files.length, feito: 0, porc: antes?.porc }; renderDieta();
+  for (const f of files) {
+    try { const r = await dieFotoUma(f, rot); const fi = fotos.push(r.foto) - 1; r.itens.forEach(x => { x.fi = fi; itens.push(x); }); if (r.obs) obs.push(r.obs); if (!r.itens.length) erros.push(r.obs || "Uma foto não teve alimentos reconhecidos."); }
+    catch (e) { erros.push(e.message || "Não deu para analisar uma das fotos."); }
+    if (S.dieForm && S.dieForm.carregando) { S.dieForm.feito++; if (S.view === "dieta") renderDieta(); } else return;   // cancelado
+  }
+  if (!itens.length) S.dieForm = { ref, modo: "foto", rot, erro: erros[0] || "Não reconheci alimentos. Tente com mais luz e o prato inteiro aparecendo." };
+  else S.dieForm = { ref, modo: "foto", rot, itens, fotos, obs: [...new Set(obs)].join(" "), aviso: erros.length ? erros.join(" ") : "", porc: antes?.porc };
   if (S.view === "dieta") renderDieta();
 }
 function dieClick(t, d) {
@@ -4154,8 +4167,9 @@ function dieClick(t, d) {
     try { localStorage.setItem("dieSec", JSON.stringify(a)); } catch {} renderDieta(); return true; }
   if (d.dietroca) { dieAbrir(d.dietroca); return true; }
   if (d.dieporc && S.dieForm) { S.dieForm.porc = +d.dieporc; const r = document.getElementById("die-porc"); if (r) r.value = d.dieporc; diePorcPinta(); return true; }
+  if (d.diemais && S.dieForm) { S.dieFotoRef = { ref: S.dieForm.ref, rot: S.dieForm.rot, juntar: true }; dieArquivo(d.diemais === "gal").click(); return true; }
   if (d.diesrc) { if (d.diesrc === "x") { S.dieFotoRef = null; renderDieta(); return true; }
-    if (S.dieFotoRef) S.dieFotoRef.escolha = false; dieArquivo(d.diesrc === "gal").click(); return true; }
+    if (S.dieFotoRef) { S.dieFotoRef.escolha = false; S.dieFotoRef.juntar = false; } dieArquivo(d.diesrc === "gal").click(); return true; }
   if (d.diesel) { const a = TACO[+d.diesel]; S.dieForm = { ...S.dieForm, sel: +d.diesel, g: String(a?.por || 100), foco: false }; renderDieta(); requestAnimationFrame(() => document.getElementById("die-g")?.select()); return true; }
   if (d.dieg) { S.dieForm.g = d.dieg; renderDieta(); return true; }
   if (d.diedel) { if (S.dieDel === d.diedel) { const id = d.diedel, fo = (S.dieta || []).find(x => x.id === id)?.fotoId; S.dieDel = null; S.dieta = (S.dieta || []).filter(x => x.id !== id); remove(C("dieta"), id); if (fo && !S.dieta.some(x => x.fotoId === fo)) dieFotoApagar(fo); toast("Alimento excluído"); } else { S.dieDel = d.diedel; clearTimeout(S.dieDelT); S.dieDelT = setTimeout(() => { S.dieDel = null; if (S.view === "dieta") renderDieta(); }, 4000); } renderDieta(); return true; }
@@ -4166,10 +4180,11 @@ function dieClick(t, d) {
   else if (a === "livre") S.dieForm = { ref: F.ref, modo: "livre", nome: F.q || "" };
   else if (a === "ok") { const x = TACO[F.sel], g = num(F.g); if (x && g) { dieSalvar({ nome: x.n, g, ...dieCalc(x, g), fonte: x.u || x.por ? "lista" : "taco", ...(x.u === "ml" ? { unid: "ml" } : {}) }); toast("Adicionado"); S.dieForm = null; } }
   else if (a === "livreok") { const v = { nome: (F.nome || "").trim() || "Alimento", g: num(F.g) || 0 }; for (const [k] of DIE_NUT) v[k] = num(F[k]) || 0; if (!v.kcal && !v.p && !v.c && !v.gd) { toast("Preencha pelo menos as calorias"); return true; } dieSalvar({ ...v, fonte: "manual" }); toast("Adicionado"); S.dieForm = null; }
-  else if (a === "fotook") { const sel = F.itens.filter(x => x.on); let fotoId = null;
-    if (F.foto && sel.length) { fotoId = uid(); (S.dieFotos ||= {})[fotoId] = F.foto; save(C("dieta_fotos"), fotoId, { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: F.ref, img: F.foto, criado: new Date().toISOString() }); }
+  else if (a === "fotook") { const sel = F.itens.filter(x => x.on), ids = {};
+    for (const fi of new Set(sel.map(x => x.fi))) { const img = (F.fotos || [])[fi]; if (!img) continue; const id = uid(); ids[fi] = id; (S.dieFotos ||= {})[id] = img;
+      save(C("dieta_fotos"), id, { pessoa: S.diePessoa || "p1", data: S.dieData || ymd(), ref: F.ref, img, criado: new Date().toISOString() }); }   // uma foto guardada para cada foto usada
     const pf = (F.rot ? 100 : F.porc ?? 100) / 100;
-    sel.map(x => dieEsc(x, pf)).forEach(x => dieSalvar({ nome: x.nome, g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib, fonte: "foto", ...(pf < 1 ? { porc: Math.round(pf * 100) } : {}), ...(fotoId ? { fotoId } : {}) })); toast(sel.length + " alimento(s) adicionado(s)"); S.dieForm = null; }
+    sel.map(x => ({ ...dieEsc(x, pf), fi: x.fi })).forEach(x => dieSalvar({ nome: x.nome, g: x.g, kcal: x.kcal, p: x.p, c: x.c, gd: x.gd, fib: x.fib, fonte: "foto", ...(pf < 1 ? { porc: Math.round(pf * 100) } : {}), ...(ids[x.fi] ? { fotoId: ids[x.fi] } : {}) })); toast(sel.length + " alimento(s) adicionado(s)"); S.dieForm = null; }
   renderDieta(); return true;
 }
 app.addEventListener("input", e => {
